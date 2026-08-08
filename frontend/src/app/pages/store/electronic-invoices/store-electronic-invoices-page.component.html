@@ -1,0 +1,286 @@
+<div class="page-grid invoice-page">
+  <app-page-header [eyebrow]="'stores' | translate" [title]="'electronicInvoices' | translate" [description]="'electronicInvoicesDescription' | translate" actionLabel="" />
+
+  @if (successMessage()) {
+    <div class="alert success">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+
+  <app-ui-card [title]="'invoiceList' | translate" [subtitle]="'electronicInvoicesSubtitle' | translate" icon="receipt">
+    <div class="toolbar">
+      <div class="filters">
+        <input class="input search-input" type="search" [placeholder]="'searchInvoicesPlaceholder' | translate" [ngModel]="keyword()" (ngModelChange)="keyword.set($event)" (keydown.enter)="search()" />
+        <select class="select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); search()">
+          <option value="">{{ 'allStatuses' | translate }}</option>
+          <option value="Draft">{{ statusLabel('Draft') }}</option>
+          <option value="Issued">{{ statusLabel('Issued') }}</option>
+          <option value="Cancelled">{{ statusLabel('Cancelled') }}</option>
+        </select>
+        <input class="input date-input" type="date" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)" />
+        <input class="input date-input" type="date" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)" />
+        <app-ui-button variant="secondary" icon="search" (click)="search()">{{ 'search' | translate }}</app-ui-button>
+      </div>
+
+      @if (canManage) {
+        <app-ui-button icon="add" (click)="openCreate()">{{ 'createElectronicInvoice' | translate }}</app-ui-button>
+      }
+    </div>
+
+    <div class="lookup-row">
+      <select class="select lookup-select" [ngModel]="lookupOrderId()" (ngModelChange)="lookupOrderId.set($event)">
+        <option value="">{{ isOrdersLoading() ? ('loadingOrders' | translate) : ('lookupInvoiceByOrder' | translate) }}</option>
+        @for (order of completedOrders(); track order.id) {
+          <option [value]="order.id">{{ order.orderCode }} - {{ order.customerName || ('walkInCustomer' | translate) }} - {{ formatMoney(order.totalAmount) }}</option>
+        }
+      </select>
+      <app-ui-button variant="secondary" icon="manage_search" (click)="lookupByOrder()">{{ 'lookup' | translate }}</app-ui-button>
+    </div>
+
+    @if (lookupMessage()) {
+      <div class="state friendly">
+        <span>{{ lookupMessage() }}</span>
+        @if (canManage && selectedLookupOrder(); as order) {
+          <app-ui-button icon="add" (click)="openCreateForOrder(order)">{{ 'createInvoiceForThisOrder' | translate }}</app-ui-button>
+        }
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="state">{{ 'loadingInvoices' | translate }}</div>
+    } @else if (invoices().length === 0) {
+      <div class="state">
+        @if (completedOrders().length > 0) {
+          {{ 'emptyInvoicesCanCreateBelow' | translate }}
+        } @else {
+          {{ 'emptyInvoices' | translate }}
+        }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'invoiceNumber' | translate }}</th>
+              <th>{{ 'invoiceCode' | translate }}</th>
+              <th>{{ 'orderCode' | translate }}</th>
+              <th>{{ 'customers' | translate }}</th>
+              <th>{{ 'totalAmount' | translate }}</th>
+              <th>{{ 'providerName' | translate }}</th>
+              <th>{{ 'issuedDate' | translate }}</th>
+              <th>{{ 'activeStatus' | translate }}</th>
+              <th>{{ 'actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (invoice of invoices(); track invoice.id) {
+              <tr>
+                <td class="code">{{ invoice.invoiceNumber }}</td>
+                <td>{{ invoice.invoiceCode || '-' }}</td>
+                <td>{{ invoice.orderCode }}</td>
+                <td>
+                  <strong>{{ invoice.customerName || ('walkInCustomer' | translate) }}</strong>
+                  <small>{{ invoice.customerPhone || '-' }}</small>
+                </td>
+                <td>{{ formatMoney(invoice.totalAmount) }}</td>
+                <td>{{ invoice.providerName || '-' }}</td>
+                <td>{{ formatDate(invoice.issuedAt) }}</td>
+                <td><app-status-badge [label]="statusLabel(invoice.status)" [tone]="statusTone(invoice.status)" /></td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/store/electronic-invoices', invoice.id]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  @if (canManage) {
+                    <button class="icon-button" type="button" [title]="'edit' | translate" (click)="openEdit(invoice)">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    @if (invoice.status !== 'Cancelled') {
+                      <button class="icon-button danger" type="button" [title]="'cancelInvoice' | translate" (click)="cancelInvoice(invoice)">
+                        <span class="material-symbols-outlined">cancel</span>
+                      </button>
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalCount()" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="loadInvoices($event)" />
+    }
+  </app-ui-card>
+
+  <app-ui-card [title]="'pendingInvoiceOrders' | translate" [subtitle]="'pendingInvoiceOrdersSubtitle' | translate" icon="fact_check">
+    @if (isOrdersLoading()) {
+      <div class="state">{{ 'loadingOrders' | translate }}</div>
+    } @else if (completedOrders().length === 0) {
+      <div class="state">{{ 'noCompletedOrdersForInvoice' | translate }}</div>
+    } @else if (pendingInvoiceOrders().length === 0) {
+      <div class="state">{{ 'noPendingInvoiceOrders' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'orderCode' | translate }}</th>
+              <th>{{ 'customers' | translate }}</th>
+              <th>{{ 'totalAmount' | translate }}</th>
+              <th>{{ 'completedDate' | translate }}</th>
+              <th>{{ 'activeStatus' | translate }}</th>
+              <th>{{ 'actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of pendingInvoiceOrders(); track order.id) {
+              <tr>
+                <td class="code">{{ order.orderCode }}</td>
+                <td>
+                  <strong>{{ order.customerName || ('walkInCustomer' | translate) }}</strong>
+                  <small>{{ order.customerPhone || '-' }}</small>
+                </td>
+                <td>{{ formatMoney(order.totalAmount) }}</td>
+                <td>{{ formatDate(order.completedAt) }}</td>
+                <td><app-status-badge [label]="statusLabel(order.status)" tone="success" /></td>
+                <td>
+                  @if (canManage) {
+                    <app-ui-button icon="add" (click)="openCreateForOrder(order)">{{ 'createElectronicInvoice' | translate }}</app-ui-button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-ui-card>
+
+  @if (selectedInvoice(); as invoice) {
+    <app-ui-card [title]="invoice.invoiceNumber" [subtitle]="'invoiceDetail' | translate" icon="info">
+      <div class="detail-actions">
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeDetail()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="detail-grid">
+        <span>{{ 'invoiceNumber' | translate }}</span><strong>{{ invoice.invoiceNumber }}</strong>
+        <span>{{ 'invoiceCode' | translate }}</span><strong>{{ invoice.invoiceCode || '-' }}</strong>
+        <span>{{ 'providerName' | translate }}</span><strong>{{ invoice.providerName || '-' }}</strong>
+        <span>{{ 'invoiceUrl' | translate }}</span><strong>{{ invoice.invoiceUrl || '-' }}</strong>
+        <span>{{ 'activeStatus' | translate }}</span><strong>{{ statusLabel(invoice.status) }}</strong>
+        <span>{{ 'issuedDate' | translate }}</span><strong>{{ formatDate(invoice.issuedAt) }}</strong>
+        <span>{{ 'orderCode' | translate }}</span><strong>{{ invoice.orderCode }}</strong>
+        <span>{{ 'customers' | translate }}</span><strong>{{ invoice.customerName || ('walkInCustomer' | translate) }}</strong>
+        <span>{{ 'phoneNumber' | translate }}</span><strong>{{ invoice.customerPhone || '-' }}</strong>
+        <span>{{ 'address' | translate }}</span><strong>{{ invoice.customerAddress || '-' }}</strong>
+        <span>{{ 'totalAmount' | translate }}</span><strong>{{ formatMoney(invoice.totalAmount) }}</strong>
+        <span>{{ 'paidAmount' | translate }}</span><strong>{{ formatMoney(invoice.paidAmount) }}</strong>
+      </div>
+
+      @if (invoice.invoiceUrl) {
+        <app-ui-button variant="secondary" icon="open_in_new" (click)="openInvoiceUrl(invoice.invoiceUrl)">{{ 'openInvoice' | translate }}</app-ui-button>
+      } @else {
+        <div class="state compact">{{ 'missingInvoiceLookupUrl' | translate }}</div>
+      }
+
+      @if (invoice.rawResponseJson) {
+        <section class="raw-panel">
+          <h3>{{ 'rawResponseJson' | translate }}</h3>
+          <pre>{{ invoice.rawResponseJson }}</pre>
+        </section>
+      }
+
+      <section class="items">
+        <h3>{{ 'orderItems' | translate }}</h3>
+        @for (item of invoice.items; track item.id) {
+          <div class="item-row">
+            <span>{{ item.productName }} x {{ item.quantity }}</span>
+            <strong>{{ formatMoney(item.totalPrice) }}</strong>
+          </div>
+        }
+      </section>
+    </app-ui-card>
+  }
+</div>
+
+@if (isFormOpen()) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ formMode() === 'create' ? ('addElectronicInvoice' | translate) : ('editElectronicInvoice' | translate) }}</h2>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeForm()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      @if (formErrorMessage()) {
+        <div class="alert error">{{ formErrorMessage() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        @if (formMode() === 'create') {
+          <label class="wide">
+            {{ 'orders' | translate }}
+            <select class="select" formControlName="orderId">
+              <option value="">{{ 'selectCompletedOrder' | translate }}</option>
+              @for (order of pendingInvoiceOrders(); track order.id) {
+                <option [value]="order.id">{{ order.orderCode }} - {{ order.customerName || ('walkInCustomer' | translate) }} - {{ formatMoney(order.totalAmount) }}</option>
+              }
+            </select>
+            @if (form.controls.orderId.touched && form.controls.orderId.invalid) {
+              <small class="field-error">{{ 'requiredField' | translate }}</small>
+            }
+          </label>
+        }
+
+        <label>
+          {{ 'invoiceNumber' | translate }}
+          <input class="input" formControlName="invoiceNumber" />
+          @if (form.controls.invoiceNumber.touched && form.controls.invoiceNumber.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'invoiceCode' | translate }}
+          <input class="input" formControlName="invoiceCode" />
+        </label>
+        <label>
+          {{ 'providerName' | translate }}
+          <input class="input" formControlName="providerName" />
+          @if (form.controls.providerName.touched && form.controls.providerName.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'issuedDate' | translate }}
+          <input class="input" type="datetime-local" formControlName="issuedAt" />
+        </label>
+        <label>
+          {{ 'activeStatus' | translate }}
+          <select class="select" formControlName="status">
+            <option value="Draft">{{ statusLabel('Draft') }}</option>
+            <option value="Issued">{{ statusLabel('Issued') }}</option>
+            <option value="Cancelled">{{ statusLabel('Cancelled') }}</option>
+          </select>
+        </label>
+        <label>
+          {{ 'invoiceUrl' | translate }}
+          <input class="input" formControlName="invoiceUrl" />
+        </label>
+        <label class="wide">
+          {{ 'rawResponseJson' | translate }}
+          <textarea class="input textarea" formControlName="rawResponseJson"></textarea>
+        </label>
+
+        <footer>
+          <app-ui-button variant="ghost" type="button" (click)="closeForm()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="save" type="submit" [disabled]="isSaving()">{{ isSaving() ? ('saving' | translate) : ('save' | translate) }}</app-ui-button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

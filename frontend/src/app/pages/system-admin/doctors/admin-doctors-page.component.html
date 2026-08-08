@@ -1,0 +1,175 @@
+<div class="page-grid admin-page">
+  <app-page-header
+    eyebrow="SystemAdmin"
+    [title]="'adminDoctors.title' | translate"
+    [description]="'adminDoctors.subtitle' | translate"
+    actionLabel=""
+  />
+
+  <section class="summary-row">
+    <app-ui-card [title]="'adminDoctors.totalDoctors' | translate" subtitle="Doctor" icon="stethoscope">
+      <strong>{{ totalCount() }}</strong>
+    </app-ui-card>
+    <app-ui-card [title]="'adminDoctors.activeDoctors' | translate" [subtitle]="'active' | translate" icon="verified_user">
+      <strong>{{ activeDoctorCount() }}</strong>
+    </app-ui-card>
+    <app-ui-card [title]="'adminDoctors.pagination' | translate" subtitle="API" icon="format_list_numbered">
+      <strong>{{ page() }} / {{ totalPages() || 1 }}</strong>
+    </app-ui-card>
+  </section>
+
+  <app-ui-card [title]="'adminDoctors.listTitle' | translate" [subtitle]="'adminDoctors.listSubtitle' | translate" icon="table_view">
+    <div class="toolbar">
+      <div class="search-group">
+        <input
+          class="input search-input"
+          type="search"
+          [placeholder]="'adminDoctors.searchPlaceholder' | translate"
+          [value]="keyword()"
+          (input)="keyword.set($any($event.target).value)"
+          (keydown.enter)="search()"
+        />
+        <app-ui-button variant="secondary" icon="search" (click)="search()">{{ 'search' | translate }}</app-ui-button>
+      </div>
+      <app-ui-button icon="add" (click)="openCreate()">{{ 'adminDoctors.addDoctor' | translate }}</app-ui-button>
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert success">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert error">{{ errorMessage() }}</div>
+    }
+
+    @if (isLoading()) {
+      <div class="state">{{ 'common.loading' | translate }}</div>
+    } @else if (doctors().length === 0) {
+      <div class="state">{{ 'common.noData' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'adminDoctors.doctorName' | translate }}</th>
+              <th>Email</th>
+              <th>{{ 'phoneNumber' | translate }}</th>
+              <th>{{ 'adminDoctors.licenseNumber' | translate }}</th>
+              <th>{{ 'adminDoctors.specialization' | translate }}</th>
+              <th>{{ 'common.status' | translate }}</th>
+              <th>{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (doctor of doctors(); track doctor.userId) {
+              <tr>
+                <td class="name">{{ doctor.fullName }}</td>
+                <td>{{ doctor.email }}</td>
+                <td>{{ doctor.phoneNumber || '-' }}</td>
+                <td>{{ doctor.licenseNumber || '-' }}</td>
+                <td>{{ doctor.specialization || '-' }}</td>
+                <td>
+                  <app-status-badge
+                    [label]="doctor.isActive ? ('active' | translate) : ('inactive' | translate)"
+                    [tone]="doctor.isActive ? 'success' : 'neutral'"
+                  />
+                </td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/admin/doctors', doctor.userId]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  <button class="icon-button" type="button" [title]="'edit' | translate" (click)="openEdit(doctor)">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalCount()" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="loadDoctors($event)" />
+    }
+  </app-ui-card>
+
+  @if (selectedDoctor(); as doctor) {
+    <app-ui-card [title]="'adminDoctors.detailTitle' | translate" [subtitle]="'adminDoctors.detailSubtitle' | translate" icon="info">
+      <div class="detail-grid">
+        <span>{{ 'fullName' | translate }}</span>
+        <strong>{{ doctor.fullName }}</strong>
+        <span>Email</span>
+        <strong>{{ doctor.email }}</strong>
+        <span>{{ 'phoneNumber' | translate }}</span>
+        <strong>{{ doctor.phoneNumber || '-' }}</strong>
+        <span>{{ 'adminDoctors.licenseNumber' | translate }}</span>
+        <strong>{{ doctor.licenseNumber || '-' }}</strong>
+        <span>{{ 'adminDoctors.specialization' | translate }}</span>
+        <strong>{{ doctor.specialization || '-' }}</strong>
+      </div>
+    </app-ui-card>
+  }
+</div>
+
+@if (isFormOpen()) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ formMode() === 'create' ? ('adminDoctors.addDoctor' | translate) : ('adminDoctors.editDoctor' | translate) }}</h2>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeForm()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          {{ 'fullName' | translate }}
+          <input class="input" formControlName="fullName" placeholder="Doctor Nguyen Van B" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          Email
+          <input class="input" formControlName="email" placeholder="doctor@medicare.local" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Email</small>
+          }
+        </label>
+        @if (formMode() === 'create') {
+          <label>
+            Password
+            <input class="input" type="password" formControlName="password" />
+            @if (form.controls.password.touched && form.controls.password.invalid) {
+              <small class="field-error">{{ 'requiredField' | translate }}</small>
+            }
+          </label>
+        }
+        <label>
+          {{ 'phoneNumber' | translate }}
+          <input class="input" formControlName="phoneNumber" placeholder="0900000000" />
+        </label>
+        <label>
+          {{ 'adminDoctors.licenseNumber' | translate }}
+          <input class="input" formControlName="licenseNumber" placeholder="VN-DOCTOR-001" />
+        </label>
+        <label>
+          {{ 'adminDoctors.specialization' | translate }}
+          <input class="input" formControlName="specialization" placeholder="Clinical pharmacy" />
+        </label>
+        @if (formMode() === 'edit') {
+          <label class="toggle">
+            <input type="checkbox" formControlName="isActive" />
+            {{ 'adminDoctors.accountActive' | translate }}
+          </label>
+        }
+
+        <footer>
+          <app-ui-button variant="ghost" type="button" (click)="closeForm()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="save" type="submit">{{ isSaving() ? ('saving' | translate) : ('adminDoctors.saveDoctor' | translate) }}</app-ui-button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

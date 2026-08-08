@@ -1,0 +1,90 @@
+.doctor-page {
+  gap: var(--space-6);
+}
+
+.metric-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.metric-value {
+  color: var(--color-primary);
+  display: inline-block;
+  font-size: 36px;
+  font-weight: 900;
+}
+
+.metric-value.text {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.metric-value.muted {
+  color: var(--color-on-surface-muted);
+}
+
+.metric-note {
+  color: var(--color-on-surface-muted);
+  font-weight: 700;
+}
+
+.alert,
+.state {
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.alert.error {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+.state {
+  background: var(--color-surface-low);
+  color: var(--color-on-surface-muted);
+}
+
+.table-wrap {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 820px;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid rgb(194 198 214 / 0.6);
+  padding: var(--space-3);
+  text-align: left;
+}
+
+th {
+  color: var(--color-on-surface-muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.link {
+  color: var(--color-primary);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,142 @@
+.dashboard-page {
+  gap: var(--space-6);
+}
+
+.metric-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dashboard-grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 0.8fr 1.2fr;
+}
+
+.metric-link {
+  color: var(--color-primary);
+  display: inline-block;
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.metric-link.danger {
+  color: var(--color-error);
+}
+
+.metric-link.warning {
+  color: var(--color-warning);
+}
+
+.alert,
+.state {
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.alert.error {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+.state {
+  background: var(--color-surface-low);
+  color: var(--color-on-surface-muted);
+}
+
+.warning-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.warning-row {
+  align-items: center;
+  background: var(--color-surface-low);
+  border-radius: var(--radius-md);
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+}
+
+.warning-row strong {
+  color: var(--color-warning);
+}
+
+.table-wrap {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+}
+
+.table-wrap.compact table {
+  min-width: 520px;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 860px;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid rgb(194 198 214 / 0.6);
+  padding: var(--space-3);
+  text-align: left;
+}
+
+th {
+  color: var(--color-on-surface-muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.code,
+.link {
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.bar-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bar-row {
+  align-items: center;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 120px minmax(120px, 1fr) 140px;
+}
+
+.bar-track {
+  background: var(--color-surface-high);
+  border-radius: var(--radius-full);
+  height: 12px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  background: var(--color-primary-action);
+  display: block;
+  height: 100%;
+}
+
+@media (max-width: 1000px) {
+  .metric-grid,
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bar-row {
+    grid-template-columns: 1fr;
+  }
+}

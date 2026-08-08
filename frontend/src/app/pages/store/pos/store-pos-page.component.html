@@ -1,0 +1,329 @@
+<div class="page-grid pos-page">
+  <app-page-header [title]="'orders' | translate" [description]="'counterSalesDescription' | translate" actionLabel="" />
+
+  @if (successMessage()) {
+    <div class="alert success">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+
+  <section class="pos-grid">
+    <app-ui-card [title]="'products' | translate" [subtitle]="'selectProductsFromStore' | translate" icon="inventory_2">
+      <div class="toolbar">
+        <input class="input" type="search" [placeholder]="'searchProductsPlaceholder' | translate" [ngModel]="productKeyword()" (ngModelChange)="productKeyword.set($event)" (keydown.enter)="loadProducts()" />
+        <app-ui-button variant="secondary" icon="search" (click)="loadProducts()">{{ 'search' | translate }}</app-ui-button>
+      </div>
+      @if (isLoadingProducts()) {
+        <div class="state">{{ 'loadingProducts' | translate }}</div>
+      } @else {
+        <div class="product-list">
+          @for (product of products(); track product.id) {
+            <button class="product-row" type="button" [disabled]="isOutOfStock(product.id)" [class.out-of-stock]="isOutOfStock(product.id)" (click)="addProduct(product)">
+              <span>
+                <strong>{{ product.name }}</strong>
+                <small>{{ 'availableStock' | translate }}: {{ stockQuantityLabel(product.id) }}</small>
+                <small>{{ product.categoryName }} · {{ formatMoney(product.price) }}</small>
+              </span>
+              <span class="badge-row">
+                <app-status-badge [label]="stockLabel(product.id)" [tone]="stockTone(product.id)" />
+                @if (hasNearExpiry(product.id)) {
+                  <app-status-badge [label]="'nearExpiry' | translate" tone="warning" />
+                }
+              </span>
+              <app-status-badge [label]="product.isPrescriptionRequired ? ('prescriptionRequired' | translate) : ('noPrescriptionRequired' | translate)" [tone]="product.isPrescriptionRequired ? 'warning' : 'info'" />
+            </button>
+          }
+        </div>
+      }
+    </app-ui-card>
+
+    <app-ui-card [title]="'currentOrder' | translate" [subtitle]="'walkInOrKnownCustomer' | translate" icon="point_of_sale">
+      <div class="barcode-panel">
+        <label>
+          {{ 'scanBarcode' | translate }}
+          <div class="barcode-row">
+            <input
+              #barcodeInput
+              class="input"
+              type="text"
+              [placeholder]="'barcodePlaceholder' | translate"
+              [ngModel]="barcode()"
+              (ngModelChange)="barcode.set($event)"
+              (keydown.enter)="addByBarcode()"
+            />
+            <app-ui-button variant="secondary" icon="barcode_scanner" (click)="addByBarcode()">{{ 'addByBarcode' | translate }}</app-ui-button>
+          </div>
+        </label>
+      </div>
+
+      <div class="customer-mode">
+        <label><input type="radio" name="customerMode" value="walkIn" [ngModel]="customerMode()" (ngModelChange)="customerMode.set('walkIn')" /> {{ 'walkInCustomer' | translate }}</label>
+        <label><input type="radio" name="customerMode" value="info" [ngModel]="customerMode()" (ngModelChange)="customerMode.set('info')" /> {{ 'customers' | translate }}</label>
+      </div>
+      @if (customerMode() === 'info') {
+        <div class="customer-fields">
+          <input class="input" [placeholder]="'fullName' | translate" [ngModel]="customerName()" (ngModelChange)="customerName.set($event)" />
+          <input class="input" [placeholder]="'phoneNumber' | translate" [ngModel]="customerPhone()" (ngModelChange)="customerPhone.set($event)" />
+          <input class="input" [placeholder]="'address' | translate" [ngModel]="customerAddress()" (ngModelChange)="customerAddress.set($event)" />
+          <input class="input" [placeholder]="'note' | translate" [ngModel]="customerNote()" (ngModelChange)="customerNote.set($event)" />
+        </div>
+      }
+
+      <div class="cart-lines">
+        @for (line of orderLines(); track line.product.id) {
+          <div class="cart-line">
+            <div>
+              <strong>{{ line.product.name }}</strong>
+              <small>{{ 'availableStock' | translate }}: {{ stockQuantityLabel(line.product.id) }}</small>
+              <small>{{ formatMoney(line.product.price) }} · {{ line.product.isPrescriptionRequired ? ('prescriptionRequired' | translate) : ('noPrescriptionRequired' | translate) }}</small>
+            </div>
+            <div class="qty">
+              <button type="button" (click)="changeQuantity(line.product.id, -1)">-</button>
+              <span>{{ line.quantity }}</span>
+              <button type="button" (click)="changeQuantity(line.product.id, 1)">+</button>
+              <button class="remove" type="button" (click)="removeLine(line.product.id)">×</button>
+            </div>
+          </div>
+        } @empty {
+          <div class="state">{{ 'emptyOrderItems' | translate }}</div>
+        }
+      </div>
+
+      <div class="total-row">
+        <span>{{ 'totalAmount' | translate }}</span>
+        <strong>{{ formatMoney(draftTotal) }}</strong>
+      </div>
+      <textarea class="input textarea" [placeholder]="'orderNote' | translate" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+      <textarea
+        class="input textarea"
+        [placeholder]="'patientClinicalNotePlaceholder' | translate"
+        [ngModel]="patientClinicalNote()"
+        (ngModelChange)="patientClinicalNote.set($event)"
+      ></textarea>
+      <app-ui-button icon="save" (click)="createOrder()">{{ 'createDraftOrder' | translate }}</app-ui-button>
+    </app-ui-card>
+  </section>
+
+  <app-ui-card [title]="'orders' | translate" [subtitle]="'counterOrderList' | translate" icon="receipt_long">
+    <div class="toolbar">
+      <input class="input" [placeholder]="'searchOrdersPlaceholder' | translate" [ngModel]="orderKeyword()" (ngModelChange)="orderKeyword.set($event)" (keydown.enter)="loadOrders()" />
+      <select class="select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); loadOrders()">
+        <option value="">{{ 'allStatuses' | translate }}</option>
+        <option value="Draft">{{ statusLabel('Draft') }}</option>
+        <option value="Pending">{{ statusLabel('Pending') }}</option>
+        <option value="Completed">{{ statusLabel('Completed') }}</option>
+        <option value="Cancelled">{{ statusLabel('Cancelled') }}</option>
+      </select>
+      <app-ui-button variant="secondary" icon="search" (click)="loadOrders()">{{ 'search' | translate }}</app-ui-button>
+    </div>
+
+    @if (isLoadingOrders()) {
+      <div class="state">{{ 'loadingOrders' | translate }}</div>
+    } @else if (orders().length === 0) {
+      <div class="state">{{ 'emptyOrders' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'orderCode' | translate }}</th>
+              <th>{{ 'customers' | translate }}</th>
+              <th>{{ 'totalAmount' | translate }}</th>
+              <th>{{ 'paidAmount' | translate }}</th>
+              <th>{{ 'orderStatus' | translate }}</th>
+              <th>{{ 'prescriptionReviewStatus' | translate }}</th>
+              <th>{{ 'createdDate' | translate }}</th>
+              <th>{{ 'completedDate' | translate }}</th>
+              <th>{{ 'actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of orders(); track order.id) {
+              <tr>
+                <td class="code">{{ order.orderCode }}</td>
+                <td>{{ order.customerName || ('walkInCustomer' | translate) }}</td>
+                <td>{{ formatMoney(order.totalAmount) }}</td>
+                <td>{{ formatMoney(order.paidAmount) }}</td>
+                <td><app-status-badge [label]="statusLabel(order.status)" [tone]="statusTone(order.status)" /></td>
+                <td><app-status-badge [label]="statusLabel(order.prescriptionReviewStatus)" [tone]="statusTone(order.prescriptionReviewStatus)" /></td>
+                <td>{{ formatDate(order.createdAt) }}</td>
+                <td>{{ formatDate(order.completedAt) }}</td>
+                <td>
+                  <div class="table-actions">
+                    <button class="icon-button" type="button" [title]="'viewDetail' | translate" (click)="selectOrder(order)">
+                      <span class="material-symbols-outlined">visibility</span>
+                    </button>
+                    @if (canEditOrder(order)) {
+                      <button class="icon-button" type="button" [title]="'editOrder' | translate" (click)="openEditOrder(order)">
+                        <span class="material-symbols-outlined">edit</span>
+                      </button>
+                    }
+                    @if (canSubmit(order)) {
+                      <button class="icon-button" type="button" [title]="'submitOrder' | translate" (click)="submitOrder(order)">
+                        <span class="material-symbols-outlined">done_all</span>
+                      </button>
+                    }
+                    @if (canComplete(order)) {
+                      <button class="icon-button" type="button" [title]="'completeOrder' | translate" (click)="openCompleteOrder(order)">
+                        <span class="material-symbols-outlined">payments</span>
+                      </button>
+                    }
+                    @if (order.status === 'Completed') {
+                      <button class="icon-button" type="button" [title]="'printReceipt' | translate" (click)="openReceipt(order)">
+                        <span class="material-symbols-outlined">print</span>
+                      </button>
+                    }
+                    @if (canCancel(order)) {
+                      <button class="icon-button danger" type="button" [title]="'cancelOrderConfirm' | translate" (click)="cancelOrder(order)">
+                        <span class="material-symbols-outlined">cancel</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="orderPage()" [pageSize]="orderPageSize()" [totalItems]="orderTotalCount()" [totalPages]="orderTotalPages()" [disabled]="isLoadingOrders()" (pageChange)="loadOrders($event)" />
+    }
+  </app-ui-card>
+
+  @if (selectedOrder(); as order) {
+    <div class="modal-backdrop">
+      <section class="order-detail-modal" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div>
+            <h2>{{ 'orderDetail' | translate }}</h2>
+            <p>{{ order.orderCode }}</p>
+          </div>
+          <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeDetail()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        @if (order.prescriptionReviewStatus === 'PendingDoctorApproval') {
+          <div class="alert warning">{{ 'prescriptionPendingMessage' | translate }}</div>
+        }
+        @if (order.prescriptionReviewStatus === 'Approved') {
+          <div class="alert success">{{ 'prescriptionApprovedMessage' | translate }}</div>
+        }
+        @if (order.prescriptionReviewStatus === 'Rejected') {
+          <div class="alert error">{{ 'prescriptionRejectedMessage' | translate }}</div>
+        }
+
+        <div class="modal-actions">
+          @if (canSubmit(order)) {
+            <app-ui-button icon="done_all" (click)="submitOrder(order)">{{ 'submitOrder' | translate }}</app-ui-button>
+          }
+          @if (canComplete(order)) {
+            <app-ui-button icon="payments" (click)="openCompleteOrder(order)">{{ 'completeOrder' | translate }}</app-ui-button>
+          }
+          @if (canEditOrder(order)) {
+            <app-ui-button variant="secondary" icon="edit" (click)="openEditOrder(order)">{{ 'editOrder' | translate }}</app-ui-button>
+          }
+          @if (canCancel(order)) {
+            <app-ui-button variant="danger" icon="cancel" (click)="cancelOrder(order)">{{ 'cancel' | translate }}</app-ui-button>
+          }
+          <app-ui-button variant="secondary" icon="print" (click)="openReceipt(order)">{{ 'printSalesReceipt' | translate }}</app-ui-button>
+          <app-ui-button variant="secondary" icon="picture_as_pdf" (click)="openReceipt(order)">{{ 'exportPdfViaPrintDialog' | translate }}</app-ui-button>
+        </div>
+
+        <section class="detail-section">
+          <h3>{{ 'customerInformation' | translate }}</h3>
+          <div class="detail-grid">
+            <span>{{ 'customers' | translate }}</span><strong>{{ order.customerName || ('walkInCustomer' | translate) }}</strong>
+            <span>{{ 'phoneNumber' | translate }}</span><strong>{{ order.customerPhone || '-' }}</strong>
+            <span>{{ 'address' | translate }}</span><strong>{{ order.customerAddress || '-' }}</strong>
+            <span>{{ 'orderStatus' | translate }}</span><strong>{{ statusLabel(order.status) }}</strong>
+            <span>{{ 'prescriptionReviewStatus' | translate }}</span><strong>{{ statusLabel(order.prescriptionReviewStatus) }}</strong>
+            <span>{{ 'totalAmount' | translate }}</span><strong>{{ formatMoney(order.totalAmount) }}</strong>
+            <span>{{ 'paidAmount' | translate }}</span><strong>{{ formatMoney(order.paidAmount) }}</strong>
+            <span>{{ 'note' | translate }}</span><strong>{{ order.note || '-' }}</strong>
+            <span>{{ 'patientClinicalNote' | translate }}</span><strong>{{ order.patientClinicalNote || ('noMedicalNote' | translate) }}</strong>
+            <span>{{ 'createdDate' | translate }}</span><strong>{{ formatDate(order.createdAt) }}</strong>
+            <span>{{ 'completedDate' | translate }}</span><strong>{{ formatDate(order.completedAt) }}</strong>
+            @if (order.prescription?.doctorNote) {
+              <span>{{ 'doctorNote' | translate }}</span><strong>{{ order.prescription?.doctorNote }}</strong>
+            }
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <h3>{{ 'productList' | translate }}</h3>
+          <div class="detail-table-wrap">
+            <table class="detail-table">
+              <thead>
+                <tr>
+                  <th>{{ 'productName' | translate }}</th>
+                  <th>{{ 'price' | translate }}</th>
+                  <th>{{ 'quantity' | translate }}</th>
+                  <th>{{ 'amount' | translate }}</th>
+                  <th>{{ 'prescriptionRequired' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of order.items; track item.id) {
+                  <tr>
+                    <td>{{ item.productName }}</td>
+                    <td>{{ formatMoney(item.unitPrice) }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ formatMoney(item.totalPrice) }}</td>
+                    <td>
+                      <app-status-badge
+                        [label]="item.isPrescriptionRequired ? ('prescriptionRequired' | translate) : ('noPrescriptionRequired' | translate)"
+                        [tone]="item.isPrescriptionRequired ? 'warning' : 'info'"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="modal-footer">
+          <app-ui-button variant="ghost" type="button" (click)="closeDetail()">{{ 'close' | translate }}</app-ui-button>
+        </footer>
+      </section>
+    </div>
+  }
+
+  @if (completingOrder(); as order) {
+    <div class="modal-backdrop">
+      <section class="complete-modal" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div>
+            <h2>{{ 'completeOrder' | translate }}</h2>
+            <p>{{ order.orderCode }}</p>
+          </div>
+          <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeCompleteOrder()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+        <label class="paid-input">
+          {{ 'enterPaidAmount' | translate }}
+          <input class="input" type="number" [ngModel]="paidAmount()" (ngModelChange)="paidAmount.set(+$event)" />
+        </label>
+        <div class="total-row">
+          <span>{{ 'totalAmount' | translate }}</span>
+          <strong>{{ formatMoney(order.totalAmount) }}</strong>
+        </div>
+        <footer class="modal-footer">
+          <app-ui-button variant="ghost" type="button" (click)="closeCompleteOrder()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="payments" type="button" (click)="completeOrder(order)">{{ 'completeOrder' | translate }}</app-ui-button>
+        </footer>
+      </section>
+    </div>
+  }
+
+  <app-store-order-edit-modal
+    [order]="editingOrder()"
+    [products]="products()"
+    [isSaving]="isSavingEdit()"
+    [errorMessage]="editErrorMessage()"
+    (closed)="closeEditOrder()"
+    (saved)="saveOrderUpdate($event)"
+  />
+</div>

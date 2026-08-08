@@ -1,0 +1,34 @@
+.badge {
+  align-items: center;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 26px;
+  padding: 0 var(--space-3);
+}
+
+.success {
+  background: rgb(16 185 129 / 0.12);
+  color: #047857;
+}
+
+.info {
+  background: rgb(59 130 246 / 0.12);
+  color: var(--color-primary);
+}
+
+.warning {
+  background: rgb(245 158 11 / 0.14);
+  color: #92400e;
+}
+
+.danger {
+  background: rgb(186 26 26 / 0.12);
+  color: var(--color-error);
+}
+
+.neutral {
+  background: var(--color-surface-low);
+  color: var(--color-on-surface-muted);
+}

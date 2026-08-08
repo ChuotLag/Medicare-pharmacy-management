@@ -1,0 +1,271 @@
+<div class="page-grid store-page">
+  <app-page-header
+    eyebrow="Store"
+    [title]="'inventory.title' | translate"
+    [description]="'inventory.subtitle' | translate"
+    actionLabel=""
+  />
+
+  <app-ui-card [title]="'inventory.listTitle' | translate" [subtitle]="'inventory.listSubtitle' | translate" icon="warehouse">
+    <div class="toolbar">
+      <div class="filters">
+        <input
+          class="input search-input"
+          type="search"
+          [placeholder]="'inventory.searchPlaceholder' | translate"
+          [value]="keyword()"
+          (input)="keyword.set($any($event.target).value)"
+          (keydown.enter)="search()"
+        />
+        <select class="select" [value]="productId()" (change)="productId.set($any($event.target).value); search()">
+          <option value="">{{ 'inventory.allProducts' | translate }}</option>
+          @for (product of products(); track product.id) {
+            <option [value]="product.id">{{ product.name }}</option>
+          }
+        </select>
+        <select class="select" [value]="activeFilter()" (change)="activeFilter.set($any($event.target).value); search()">
+          <option value="all">{{ 'allStatuses' | translate }}</option>
+          <option value="active">{{ 'active' | translate }}</option>
+          <option value="inactive">{{ 'inactive' | translate }}</option>
+        </select>
+        <select class="select" [value]="stockStatusFilter()" (change)="stockStatusFilter.set($any($event.target).value); search()">
+          <option value="available">{{ 'inventory.availableOnly' | translate }}</option>
+          <option value="all">{{ 'inventory.allStock' | translate }}</option>
+          <option value="inStock">{{ 'inStock' | translate }}</option>
+          <option value="lowStock">{{ 'lowStock' | translate }}</option>
+          <option value="outOfStock">{{ 'outOfStock' | translate }}</option>
+        </select>
+        <app-ui-button variant="secondary" icon="search" (click)="search()">{{ 'search' | translate }}</app-ui-button>
+        <app-ui-button variant="secondary" icon="warning" (click)="showLowStock()">{{ 'inventory.lowStock' | translate }}</app-ui-button>
+        <app-ui-button variant="secondary" icon="event_busy" (click)="showNearExpiry()">{{ 'inventory.nearExpiry' | translate }}</app-ui-button>
+      </div>
+
+      @if (canManage) {
+        <app-ui-button icon="add" (click)="openCreate()">{{ 'inventory.addBatch' | translate }}</app-ui-button>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert success">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert error">{{ errorMessage() }}</div>
+    }
+
+    @if (stockStatusFilter() === 'available') {
+      <div class="hint">{{ 'inventory.outOfStockHiddenByDefault' | translate }}</div>
+    }
+
+    @if (alertTitle()) {
+      <section class="alert-panel">
+        <header>
+          <strong>{{ alertTitle() }}</strong>
+          <button class="icon-button" type="button" [title]="'inventory.closeAlerts' | translate" (click)="clearAlerts()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+        @if (isAlertLoading()) {
+          <div class="state">{{ 'inventory.loadingAlerts' | translate }}</div>
+        } @else if (alerts().length === 0) {
+          <div class="state">{{ 'inventory.emptyAlerts' | translate }}</div>
+        } @else {
+          <div class="alert-list">
+            @for (alert of alerts(); track alert.id) {
+              <div class="alert-item">
+                <div>
+                  <strong>{{ alert.productName }}</strong>
+                  <span>{{ 'batchNumber' | translate }} {{ alert.batchNumber }} · {{ 'quantity' | translate }} {{ alert.quantity }} · {{ 'expiryDate' | translate }} {{ formatDate(alert.expiryDate) }}</span>
+                </div>
+                <app-status-badge
+                  [label]="alert.isLowStock ? ('inventory.lowStock' | translate) : expiryLabel(alert.expiryDate)"
+                  [tone]="alert.isLowStock ? 'warning' : expiryTone(alert.expiryDate)"
+                />
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (isLoading()) {
+      <div class="state">{{ 'inventory.loading' | translate }}</div>
+    } @else if (batches().length === 0) {
+      <div class="state">{{ 'inventory.empty' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'inventory.productName' | translate }}</th>
+              <th>{{ 'inventory.batchNumber' | translate }}</th>
+              <th>{{ 'inventory.quantity' | translate }}</th>
+              <th>{{ 'inventory.importPrice' | translate }}</th>
+              <th>{{ 'inventory.sellingPrice' | translate }}</th>
+              <th>{{ 'inventory.manufactureDate' | translate }}</th>
+              <th>{{ 'inventory.expiryDate' | translate }}</th>
+              <th>{{ 'inventory.lowStockThreshold' | translate }}</th>
+              <th>{{ 'inventory.stockStatus' | translate }}</th>
+              <th>{{ 'inventory.expiryStatus' | translate }}</th>
+              <th>{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (batch of batches(); track batch.id) {
+              <tr>
+                <td class="name">{{ batch.productName }}</td>
+                <td class="code">{{ batch.batchNumber }}</td>
+                <td>{{ batch.quantity }}</td>
+                <td>{{ formatMoney(batch.importPrice) }}</td>
+                <td>{{ formatMoney(batch.sellingPrice) }}</td>
+                <td>{{ formatDate(batch.manufactureDate) }}</td>
+                <td>{{ formatDate(batch.expiryDate) }}</td>
+                <td>{{ batch.lowStockThreshold }}</td>
+                <td>
+                  <app-status-badge [label]="stockLabel(batch)" [tone]="stockTone(batch)" />
+                </td>
+                <td>
+                  <app-status-badge [label]="expiryLabel(batch.expiryDate)" [tone]="expiryTone(batch.expiryDate)" />
+                </td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/store/inventory', batch.id]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  @if (canManage) {
+                    <button class="icon-button" type="button" [title]="'edit' | translate" (click)="openEdit(batch)">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="icon-button" type="button" [title]="'delete' | translate" (click)="deleteBatch(batch)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalCount()" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="loadInventory($event)" />
+    }
+  </app-ui-card>
+
+  @if (selectedBatch(); as batch) {
+    <app-ui-card [title]="'inventory.detailTitle' | translate" [subtitle]="'inventory.detailSubtitle' | translate" icon="info">
+      <div class="detail-actions">
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeDetail()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="detail-grid">
+        <span>{{ 'product' | translate }}</span>
+        <strong>{{ batch.productName }}</strong>
+        <span>{{ 'batchNumber' | translate }}</span>
+        <strong>{{ batch.batchNumber }}</strong>
+        <span>{{ 'inventory.quantity' | translate }}</span>
+        <strong>{{ batch.quantity }}</strong>
+        <span>{{ 'inventory.importPrice' | translate }}</span>
+        <strong>{{ formatMoney(batch.importPrice) }}</strong>
+        <span>{{ 'inventory.sellingPrice' | translate }}</span>
+        <strong>{{ formatMoney(batch.sellingPrice) }}</strong>
+        <span>{{ 'inventory.manufactureDate' | translate }}</span>
+        <strong>{{ formatDate(batch.manufactureDate) }}</strong>
+        <span>{{ 'inventory.expiryDate' | translate }}</span>
+        <strong>{{ formatDate(batch.expiryDate) }}</strong>
+        <span>{{ 'activeStatus' | translate }}</span>
+        <strong>{{ batch.isActive ? ('active' | translate) : ('inactive' | translate) }}</strong>
+      </div>
+    </app-ui-card>
+  }
+</div>
+
+@if (isFormOpen()) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ formMode() === 'create' ? ('inventory.addBatch' | translate) : ('inventory.editBatch' | translate) }}</h2>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeForm()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      @if (formErrorMessage()) {
+        <div class="alert error">{{ formErrorMessage() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          {{ 'product' | translate }}
+          <select class="select" formControlName="productId">
+            <option value="">{{ 'inventory.selectProduct' | translate }}</option>
+            @for (product of products(); track product.id) {
+              <option [value]="product.id">{{ product.name }}</option>
+            }
+          </select>
+          @if (form.controls.productId.touched && form.controls.productId.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'batchNumber' | translate }}
+          <input class="input" formControlName="batchNumber" placeholder="BATCH-2026-001" />
+          @if (form.controls.batchNumber.touched && form.controls.batchNumber.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'quantity' | translate }}
+          <input class="input" type="number" min="0" formControlName="quantity" />
+          @if (form.controls.quantity.touched && form.controls.quantity.invalid) {
+            <small class="field-error">{{ 'quantity' | translate }} &gt;= 0.</small>
+          }
+        </label>
+        <label>
+          {{ 'lowStockThreshold' | translate }}
+          <input class="input" type="number" min="0" formControlName="lowStockThreshold" />
+          @if (form.controls.lowStockThreshold.touched && form.controls.lowStockThreshold.invalid) {
+            <small class="field-error">{{ 'lowStockThreshold' | translate }} &gt;= 0.</small>
+          }
+        </label>
+        <label>
+          {{ 'importPrice' | translate }}
+          <input class="input" type="number" min="0" step="1000" formControlName="importPrice" />
+          @if (form.controls.importPrice.touched && form.controls.importPrice.invalid) {
+            <small class="field-error">{{ 'importPrice' | translate }} &gt;= 0.</small>
+          }
+        </label>
+        <label>
+          {{ 'sellingPrice' | translate }}
+          <input class="input" type="number" min="0" step="1000" formControlName="sellingPrice" />
+          @if (form.controls.sellingPrice.touched && form.controls.sellingPrice.invalid) {
+            <small class="field-error">{{ 'sellingPrice' | translate }} &gt; 0.</small>
+          }
+        </label>
+        <label>
+          {{ 'manufactureDate' | translate }}
+          <input class="input" type="date" formControlName="manufactureDate" />
+        </label>
+        <label>
+          {{ 'expiryDate' | translate }}
+          <input class="input" type="date" formControlName="expiryDate" />
+          @if (form.touched && form.errors?.['expiryBeforeManufacture']) {
+            <small class="field-error">{{ 'invalidDateRange' | translate }}</small>
+          }
+        </label>
+        @if (formMode() === 'edit') {
+          <label class="toggle">
+            <input type="checkbox" formControlName="isActive" />
+            {{ 'inventory.batchActive' | translate }}
+          </label>
+        }
+
+        <footer>
+          <app-ui-button variant="ghost" type="button" (click)="closeForm()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="save" type="submit">{{ isSaving() ? ('saving' | translate) : ('inventory.saveBatch' | translate) }}</app-ui-button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

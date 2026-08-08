@@ -1,0 +1,64 @@
+<div class="page-grid doctor-page">
+  <app-page-header [eyebrow]="'doctors' | translate" [title]="'doctorDashboard' | translate" [description]="'doctorDashboardDescription' | translate" actionLabel="" />
+
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+
+  <section class="metric-grid">
+    <app-ui-card [title]="'pendingPrescriptions' | translate" [subtitle]="'pendingPrescriptionsSubtitle' | translate" icon="pending_actions">
+      <a class="metric-value" routerLink="/doctor/prescriptions/pending">{{ pendingCount() }}</a>
+    </app-ui-card>
+    <app-ui-card [title]="'latestPendingPrescriptions' | translate" [subtitle]="'latestNeedAction' | translate" icon="clinical_notes">
+      @if (latestPending(); as item) {
+        <a class="metric-value text" [routerLink]="['/doctor/prescriptions', item.prescriptionId]">{{ item.customerName || ('walkInCustomer' | translate) }}</a>
+      } @else {
+        <div class="metric-value muted">-</div>
+      }
+    </app-ui-card>
+    <app-ui-card [title]="'approvedToday' | translate" [subtitle]="'doctorDashboardApiNote' | translate" icon="check_circle">
+      <div class="metric-note">{{ 'noStatisticData' | translate }}</div>
+    </app-ui-card>
+    <app-ui-card [title]="'rejectedToday' | translate" [subtitle]="'doctorDashboardApiNote' | translate" icon="cancel">
+      <div class="metric-note">{{ 'noStatisticData' | translate }}</div>
+    </app-ui-card>
+  </section>
+
+  <app-ui-card [title]="'pendingPrescriptions' | translate" [subtitle]="'latestPendingPrescriptions' | translate" icon="prescriptions">
+    @if (isLoading()) {
+      <div class="state">{{ 'loadingPrescriptions' | translate }}</div>
+    } @else if (pendingItems().length === 0) {
+      <div class="state">{{ 'emptyPendingPrescriptions' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'stores' | translate }}</th>
+              <th>{{ 'orderCode' | translate }}</th>
+              <th>{{ 'customers' | translate }}</th>
+              <th>{{ 'phoneNumber' | translate }}</th>
+              <th>{{ 'createdDate' | translate }}</th>
+              <th>{{ 'prescriptionReviewStatus' | translate }}</th>
+              <th>{{ 'actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of pendingItems(); track item.prescriptionId) {
+              <tr>
+                <td>{{ item.storeName || item.storeId }}</td>
+                <td>{{ item.orderId }}</td>
+                <td>{{ item.customerName || ('walkInCustomer' | translate) }}</td>
+                <td>{{ item.customerPhone || '-' }}</td>
+                <td>{{ formatDate(item.createdAt) }}</td>
+                <td><app-status-badge [label]="statusLabel(item.reviewStatus)" tone="warning" /></td>
+                <td><a class="link" [routerLink]="['/doctor/prescriptions', item.prescriptionId]">{{ 'view' | translate }}</a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="card-actions"><app-ui-button variant="secondary" icon="list" routerLink="/doctor/prescriptions/pending">{{ 'viewAll' | translate }}</app-ui-button></div>
+    }
+  </app-ui-card>
+</div>

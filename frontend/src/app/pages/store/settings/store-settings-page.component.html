@@ -1,0 +1,64 @@
+<div class="page-grid settings-page">
+  <app-page-header [title]="'storeSettings' | translate" [description]="'storeSettingsDescription' | translate" />
+
+  @if (errorMessage()) { <div class="alert error">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="alert success">{{ successMessage() }}</div> }
+  @if (!canEdit) { <div class="alert info">{{ 'storeSettingsNoPermission' | translate }}</div> }
+
+  @if (isLoading()) {
+    <div class="state">{{ 'loading' | translate }}</div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <section class="settings-grid">
+        <div class="settings-column">
+          <app-ui-card [title]="'storeInformation' | translate" icon="store">
+            <div class="form-grid">
+              <label class="full">{{ 'displayName' | translate }}<input class="input" formControlName="storeDisplayName" /></label>
+              <label class="full">{{ 'address' | translate }}<input class="input" formControlName="storeAddress" /></label>
+              <label>{{ 'phoneNumber' | translate }}<input class="input" formControlName="storePhoneNumber" /></label>
+              <label>{{ 'email' | translate }}<input class="input" type="email" formControlName="storeEmail" /></label>
+              <label>{{ 'taxCode' | translate }}<input class="input" formControlName="taxCode" /></label>
+              <label>{{ 'licenseNumber' | translate }}<input class="input" formControlName="licenseNumber" /></label>
+              <label class="full">{{ 'logoUrl' | translate }}<input class="input" type="url" formControlName="logoUrl" /></label>
+            </div>
+          </app-ui-card>
+
+          <app-ui-card [title]="'receiptSettings' | translate" icon="receipt_long">
+            <div class="form-grid">
+              <label class="full">{{ 'receiptFooter' | translate }}<textarea class="input" rows="3" formControlName="receiptFooter"></textarea></label>
+              <label class="full">{{ 'internalReceiptNote' | translate }}<textarea class="input" rows="3" formControlName="receiptNote"></textarea></label>
+            </div>
+          </app-ui-card>
+
+          <app-ui-card [title]="'alertSettings' | translate" icon="notifications">
+            <div class="form-grid">
+              <label>{{ 'defaultLowStockThreshold' | translate }}<input class="input" type="number" min="0" formControlName="lowStockDefaultThreshold" /></label>
+              <label>{{ 'nearExpiryWarningDays' | translate }}<input class="input" type="number" min="1" formControlName="nearExpiryWarningDays" /></label>
+            </div>
+          </app-ui-card>
+
+          @if (canEdit) {
+            <div class="actions">
+              <app-ui-button icon="save" [disabled]="isSaving()">{{ (isSaving() ? 'saving' : 'saveChanges') | translate }}</app-ui-button>
+            </div>
+          }
+        </div>
+
+        <app-ui-card [title]="'receiptPreview' | translate" icon="preview">
+          <article class="receipt-preview">
+            @if (form.getRawValue().logoUrl) { <img [src]="form.getRawValue().logoUrl" [alt]="'logoUrl' | translate" /> }
+            <h2>{{ form.getRawValue().storeDisplayName || ('storeSettings' | translate) }}</h2>
+            @if (form.getRawValue().storeAddress) { <p>{{ form.getRawValue().storeAddress }}</p> }
+            @if (form.getRawValue().storePhoneNumber) { <p>{{ form.getRawValue().storePhoneNumber }}</p> }
+            @if (form.getRawValue().storeEmail) { <p>{{ form.getRawValue().storeEmail }}</p> }
+            @if (form.getRawValue().taxCode) { <p>{{ 'taxCode' | translate }}: {{ form.getRawValue().taxCode }}</p> }
+            @if (form.getRawValue().licenseNumber) { <p>{{ 'licenseNumber' | translate }}: {{ form.getRawValue().licenseNumber }}</p> }
+            <div class="preview-lines"></div>
+            @if (form.getRawValue().receiptFooter) { <strong>{{ form.getRawValue().receiptFooter }}</strong> }
+            @if (form.getRawValue().receiptNote) { <small>{{ form.getRawValue().receiptNote }}</small> }
+          </article>
+        </app-ui-card>
+      </section>
+    </form>
+  }
+</div>

@@ -1,0 +1,228 @@
+<div class="page-grid store-page">
+  <app-page-header
+    [title]="'products.title' | translate"
+    [description]="'products.subtitle' | translate"
+    actionLabel=""
+  />
+
+  <app-ui-card [title]="'products.listTitle' | translate" [subtitle]="'products.listSubtitle' | translate" icon="inventory_2">
+    <div class="toolbar">
+      <div class="filters">
+        <input
+          class="input search-input"
+          type="search"
+          [placeholder]="'products.searchPlaceholder' | translate"
+          [value]="keyword()"
+          (input)="keyword.set($any($event.target).value)"
+          (keydown.enter)="search()"
+        />
+        <select class="select" [value]="categoryId()" (change)="categoryId.set($any($event.target).value); search()">
+          <option value="">{{ 'allCategories' | translate }}</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+        <select class="select" [value]="activeFilter()" (change)="activeFilter.set($any($event.target).value); search()">
+          <option value="all">{{ 'allStatuses' | translate }}</option>
+          <option value="true">{{ 'active' | translate }}</option>
+          <option value="false">{{ 'inactive' | translate }}</option>
+        </select>
+        <select
+          class="select"
+          [value]="prescriptionFilter()"
+          (change)="prescriptionFilter.set($any($event.target).value); search()"
+        >
+          <option value="all">{{ 'allMedicineTypes' | translate }}</option>
+          <option value="true">{{ 'prescriptionRequired' | translate }}</option>
+          <option value="false">{{ 'noPrescriptionRequired' | translate }}</option>
+        </select>
+        <app-ui-button variant="secondary" icon="search" (click)="search()">{{ 'search' | translate }}</app-ui-button>
+      </div>
+
+      @if (canManage) {
+        <app-ui-button icon="add" (click)="openCreate()">{{ 'addProduct' | translate }}</app-ui-button>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert success">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert error">{{ errorMessage() }}</div>
+    }
+
+    @if (isLoading()) {
+      <div class="state">{{ 'loadingProducts' | translate }}</div>
+    } @else if (products().length === 0) {
+      <div class="state">{{ 'emptyProducts' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'image' | translate }}</th>
+              <th>{{ 'productName' | translate }}</th>
+              <th>{{ 'barcode' | translate }}</th>
+              <th>{{ 'category' | translate }}</th>
+              <th>{{ 'price' | translate }}</th>
+              <th>{{ 'prescriptionRequired' | translate }}</th>
+              <th>{{ 'activeStatus' | translate }}</th>
+              <th>{{ 'createdDate' | translate }}</th>
+              <th>{{ 'actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of products(); track product.id) {
+              <tr>
+                <td>
+                  <div class="thumb">
+                    @if (product.imageUrl) {
+                      <img [src]="product.imageUrl" [alt]="product.name" />
+                    } @else {
+                      <span class="material-symbols-outlined">medication</span>
+                    }
+                  </div>
+                </td>
+                <td class="name">
+                  {{ product.name }}
+                  @if (product.description) {
+                    <small>{{ product.description }}</small>
+                  }
+                </td>
+                <td class="code">{{ product.barcode || '-' }}</td>
+                <td>{{ product.categoryName }}</td>
+                <td>{{ formatMoney(product.price) }}</td>
+                <td>
+                  <app-status-badge
+                    [label]="product.isPrescriptionRequired ? ('prescriptionRequired' | translate) : ('noPrescriptionRequired' | translate)"
+                    [tone]="product.isPrescriptionRequired ? 'warning' : 'info'"
+                  />
+                </td>
+                <td>
+                  <app-status-badge
+                    [label]="product.isActive ? ('active' | translate) : ('inactive' | translate)"
+                    [tone]="product.isActive ? 'success' : 'neutral'"
+                  />
+                </td>
+                <td>{{ formatDate(product.createdAt) }}</td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/store/products', product.id]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  @if (canManage) {
+                    <button class="icon-button" type="button" [title]="'edit' | translate" (click)="openEdit(product)">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="icon-button" type="button" [title]="'delete' | translate" (click)="deleteProduct(product)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalCount()" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="loadProducts($event)" />
+    }
+  </app-ui-card>
+
+  @if (selectedProduct(); as product) {
+    <app-ui-card [title]="'productDetail' | translate" [subtitle]="'storeDbCurrentData' | translate" icon="info">
+      <div class="detail-actions">
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeDetail()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="detail-grid">
+        <span>{{ 'name' | translate }}</span>
+        <strong>{{ product.name }}</strong>
+        <span>{{ 'category' | translate }}</span>
+        <strong>{{ product.categoryName }}</strong>
+        <span>{{ 'barcode' | translate }}</span>
+        <strong>{{ product.barcode || '-' }}</strong>
+        <span>{{ 'price' | translate }}</span>
+        <strong>{{ formatMoney(product.price) }}</strong>
+        <span>{{ 'prescriptionRequired' | translate }}</span>
+        <strong>{{ product.isPrescriptionRequired ? ('prescriptionRequired' | translate) : ('noPrescriptionRequired' | translate) }}</strong>
+        <span>{{ 'createdDate' | translate }}</span>
+        <strong>{{ formatDate(product.createdAt) }}</strong>
+      </div>
+    </app-ui-card>
+  }
+</div>
+
+@if (isFormOpen()) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ formMode() === 'create' ? ('addProduct' | translate) : ('editProduct' | translate) }}</h2>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeForm()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      @if (formErrorMessage()) {
+        <div class="alert error">{{ formErrorMessage() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          {{ 'productName' | translate }}
+          <input class="input" formControlName="name" placeholder="Paracetamol 500mg" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'category' | translate }}
+          <select class="select" formControlName="categoryId">
+            <option value="">{{ 'selectCategory' | translate }}</option>
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id">{{ category.name }}</option>
+            }
+          </select>
+          @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'price' | translate }}
+          <input class="input" type="number" min="0" step="1000" formControlName="price" placeholder="50000" />
+          @if (form.controls.price.touched && form.controls.price.invalid) {
+            <small class="field-error">{{ 'priceMustBeGreaterThanZero' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'image' | translate }}
+          <input class="input" formControlName="imageUrl" placeholder="https://..." />
+        </label>
+        <label>
+          {{ 'barcode' | translate }}
+          <input class="input" formControlName="barcode" [placeholder]="'barcodePlaceholder' | translate" />
+        </label>
+        <label class="wide">
+          {{ 'description' | translate }}
+          <textarea class="input textarea" formControlName="description" [placeholder]="'shortDescriptionPlaceholder' | translate"></textarea>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" formControlName="isActive" />
+          {{ 'productActiveToggle' | translate }}
+        </label>
+        <label class="toggle">
+          <input type="checkbox" formControlName="isPrescriptionRequired" />
+          {{ 'productPrescriptionToggle' | translate }}
+        </label>
+
+        <footer>
+          <app-ui-button variant="ghost" type="button" (click)="closeForm()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="save" type="submit">{{ isSaving() ? ('saving' | translate) : ('saveProduct' | translate) }}</app-ui-button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

@@ -1,0 +1,8 @@
+<div class="page-grid doctor-prescriptions-page">
+  <app-page-header [eyebrow]="'doctors' | translate" [title]="'prescriptionHistory' | translate" [description]="'prescriptionHistoryDescription' | translate" actionLabel="" />
+
+  <app-ui-card [title]="'prescriptionHistory' | translate" [subtitle]="'historyApiUnavailable' | translate" icon="history">
+    <div class="state">{{ 'historyPendingBackend' | translate }}</div>
+    <app-ui-button variant="secondary" icon="pending_actions" routerLink="/doctor/prescriptions/pending">{{ 'pendingPrescriptions' | translate }}</app-ui-button>
+  </app-ui-card>
+</div>

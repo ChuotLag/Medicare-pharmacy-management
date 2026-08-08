@@ -1,0 +1,86 @@
+.dashboard-page {
+  gap: var(--space-6);
+}
+
+.metric-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dashboard-grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.metric-link {
+  color: var(--color-primary);
+  display: inline-block;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.metric-link.muted {
+  color: var(--color-on-surface-muted);
+}
+
+.alert,
+.state {
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.alert.error {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+.state {
+  background: var(--color-surface-low);
+  color: var(--color-on-surface-muted);
+}
+
+.table-wrap {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 620px;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid rgb(194 198 214 / 0.6);
+  padding: var(--space-3);
+  text-align: left;
+}
+
+th {
+  color: var(--color-on-surface-muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.link {
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 1000px) {
+  .metric-grid,
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,98 @@
+<div class="page-grid dashboard-page">
+  <app-page-header eyebrow="SystemAdmin" [title]="'systemAdminDashboard' | translate" [description]="'systemAdminDashboardDescription' | translate" actionLabel="" />
+
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="state">{{ 'loadingData' | translate }}</div>
+  } @else {
+    <section class="metric-grid">
+      <app-ui-card [title]="'totalStores' | translate" [subtitle]="'stores' | translate" icon="storefront">
+        <a class="metric-link" routerLink="/admin/stores">{{ formatNumber(stores().length) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'activeStores' | translate" [subtitle]="'stores' | translate" icon="verified">
+        <a class="metric-link" routerLink="/admin/stores">{{ formatNumber(activeStores()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'inactiveStores' | translate" [subtitle]="'stores' | translate" icon="pause_circle">
+        <a class="metric-link muted" routerLink="/admin/stores">{{ formatNumber(inactiveStores()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'totalDoctors' | translate" [subtitle]="'doctors' | translate" icon="stethoscope">
+        <a class="metric-link" routerLink="/admin/doctors">{{ formatNumber(totalDoctors()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'activeDoctors' | translate" [subtitle]="'doctors' | translate" icon="verified_user">
+        <a class="metric-link" routerLink="/admin/doctors">{{ formatNumber(activeDoctors()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'recentStores' | translate" [subtitle]="'stores' | translate" icon="schedule">
+        <a class="metric-link" routerLink="/admin/stores">{{ formatNumber(recentStores().length) }}</a>
+      </app-ui-card>
+    </section>
+
+    <section class="dashboard-grid">
+      <app-ui-card [title]="'recentStores' | translate" [subtitle]="'stores' | translate" icon="store">
+        @if (recentStores().length === 0) {
+          <div class="state">{{ 'notFound' | translate }}</div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ 'storeCode' | translate }}</th>
+                  <th>{{ 'storeName' | translate }}</th>
+                  <th>{{ 'storeOwner' | translate }}</th>
+                  <th>{{ 'phoneNumber' | translate }}</th>
+                  <th>{{ 'activeStatus' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (store of recentStores(); track store.storeId) {
+                  <tr>
+                    <td><a class="link" [routerLink]="['/admin/stores', store.storeId]">{{ store.storeCode }}</a></td>
+                    <td>{{ store.storeName }}</td>
+                    <td>{{ store.owner?.fullName || '-' }}</td>
+                    <td>{{ store.phoneNumber || '-' }}</td>
+                    <td><app-status-badge [label]="statusLabel(store.isActive)" [tone]="store.isActive ? 'success' : 'neutral'" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="card-actions"><app-ui-button variant="secondary" icon="list" routerLink="/admin/stores">{{ 'viewAll' | translate }}</app-ui-button></div>
+        }
+      </app-ui-card>
+
+      <app-ui-card [title]="'recentDoctors' | translate" [subtitle]="'doctors' | translate" icon="stethoscope">
+        @if (recentDoctors().length === 0) {
+          <div class="state">{{ 'notFound' | translate }}</div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ 'fullName' | translate }}</th>
+                  <th>Email</th>
+                  <th>{{ 'phoneNumber' | translate }}</th>
+                  <th>{{ 'specialization' | translate }}</th>
+                  <th>{{ 'activeStatus' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (doctor of recentDoctors(); track doctor.userId) {
+                  <tr>
+                    <td><a class="link" [routerLink]="['/admin/doctors', doctor.userId]">{{ doctor.fullName }}</a></td>
+                    <td>{{ doctor.email }}</td>
+                    <td>{{ doctor.phoneNumber || '-' }}</td>
+                    <td>{{ doctor.specialization || '-' }}</td>
+                    <td><app-status-badge [label]="statusLabel(doctor.isActive)" [tone]="doctor.isActive ? 'success' : 'neutral'" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="card-actions"><app-ui-button variant="secondary" icon="list" routerLink="/admin/doctors">{{ 'viewAll' | translate }}</app-ui-button></div>
+        }
+      </app-ui-card>
+    </section>
+  }
+</div>

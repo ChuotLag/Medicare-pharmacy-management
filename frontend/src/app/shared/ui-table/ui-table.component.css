@@ -1,0 +1,35 @@
+.table-wrap {
+  background: var(--color-surface-lowest);
+  border: 1px solid rgb(194 198 214 / 0.55);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  min-width: 760px;
+  width: 100%;
+}
+
+thead {
+  background: var(--color-surface-low);
+  color: var(--color-on-surface-muted);
+  font-size: 12px;
+}
+
+th,
+td {
+  border-bottom: 1px solid rgb(194 198 214 / 0.45);
+  padding: 14px 18px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+tbody tr:hover {
+  background: rgb(239 244 255 / 0.65);
+}
+
+.actions {
+  text-align: right;
+}

@@ -1,0 +1,113 @@
+<div class="page-grid prescriptions-page">
+  <app-page-header [eyebrow]="'stores' | translate" [title]="'prescriptions' | translate" [description]="'storePrescriptionsDescription' | translate" actionLabel="" />
+
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+
+  <app-ui-card [title]="'prescriptionTracking' | translate" [subtitle]="'prescriptionTrackingSubtitle' | translate" icon="prescriptions">
+    <div class="filters">
+      <input class="input search-input" type="search" [placeholder]="'searchOrdersPlaceholder' | translate" [ngModel]="keyword()" (ngModelChange)="keyword.set($event)" (keydown.enter)="search()" />
+      <select class="select" [ngModel]="reviewStatus()" (ngModelChange)="reviewStatus.set($event); search()">
+        <option value="">{{ 'allPrescriptionStatuses' | translate }}</option>
+        <option value="NotRequired">{{ statusLabel('NotRequired') }}</option>
+        <option value="PendingDoctorApproval">{{ statusLabel('PendingDoctorApproval') }}</option>
+        <option value="Approved">{{ statusLabel('Approved') }}</option>
+        <option value="Rejected">{{ statusLabel('Rejected') }}</option>
+      </select>
+      <select class="select" [ngModel]="orderStatus()" (ngModelChange)="orderStatus.set($event); search()">
+        <option value="">{{ 'allStatuses' | translate }}</option>
+        <option value="Draft">{{ statusLabel('Draft') }}</option>
+        <option value="Pending">{{ statusLabel('Pending') }}</option>
+        <option value="Completed">{{ statusLabel('Completed') }}</option>
+        <option value="Cancelled">{{ statusLabel('Cancelled') }}</option>
+      </select>
+      <app-ui-button variant="secondary" icon="search" (click)="search()">{{ 'search' | translate }}</app-ui-button>
+    </div>
+
+    @if (isLoading()) {
+      <div class="state">{{ 'loadingPrescriptions' | translate }}</div>
+    } @else if (orders().length === 0) {
+      <div class="state">{{ 'emptyStorePrescriptions' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'orderCode' | translate }}</th>
+              <th>{{ 'customers' | translate }}</th>
+              <th>{{ 'phoneNumber' | translate }}</th>
+              <th>{{ 'totalAmount' | translate }}</th>
+              <th>{{ 'orderStatus' | translate }}</th>
+              <th>{{ 'prescriptionReviewStatus' | translate }}</th>
+              <th>{{ 'doctorNote' | translate }}</th>
+              <th>{{ 'createdDate' | translate }}</th>
+              <th>{{ 'completedDate' | translate }}</th>
+              <th>{{ 'actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of orders(); track order.id) {
+              <tr>
+                <td class="code">{{ order.orderCode }}</td>
+                <td>{{ order.customerName || ('walkInCustomer' | translate) }}</td>
+                <td>{{ order.customerPhone || '-' }}</td>
+                <td>{{ formatMoney(order.totalAmount) }}</td>
+                <td><app-status-badge [label]="statusLabel(order.status)" [tone]="statusTone(order.status)" /></td>
+                <td><app-status-badge [label]="statusLabel(order.prescriptionReviewStatus)" [tone]="statusTone(order.prescriptionReviewStatus)" /></td>
+                <td>{{ selectedOrder()?.id === order.id ? (selectedOrder()?.prescription?.doctorNote || '-') : '-' }}</td>
+                <td>{{ formatDate(order.createdAt) }}</td>
+                <td>{{ formatDate(order.completedAt) }}</td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/store/prescriptions', order.id]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalCount()" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="loadPrescriptions($event)" />
+  </app-ui-card>
+
+  @if (selectedOrder(); as order) {
+    <app-ui-card [title]="order.orderCode" [subtitle]="'prescriptionDetail' | translate" icon="info">
+      <div class="detail-actions">
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeDetail()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="review-message" [class.warning]="order.prescriptionReviewStatus === 'PendingDoctorApproval'" [class.success]="order.prescriptionReviewStatus === 'Approved'" [class.danger]="order.prescriptionReviewStatus === 'Rejected'">
+        {{ reviewMessage(order.prescriptionReviewStatus) }}
+      </div>
+
+      <div class="detail-grid">
+        <span>{{ 'orderCode' | translate }}</span><strong>{{ order.orderCode }}</strong>
+        <span>{{ 'customers' | translate }}</span><strong>{{ order.customerName || ('walkInCustomer' | translate) }}</strong>
+        <span>{{ 'phoneNumber' | translate }}</span><strong>{{ order.customerPhone || '-' }}</strong>
+        <span>{{ 'address' | translate }}</span><strong>{{ order.customerAddress || '-' }}</strong>
+        <span>{{ 'totalAmount' | translate }}</span><strong>{{ formatMoney(order.totalAmount) }}</strong>
+        <span>{{ 'prescriptionReviewStatus' | translate }}</span><strong>{{ statusLabel(order.prescriptionReviewStatus) }}</strong>
+        <span>{{ 'doctorNote' | translate }}</span><strong>{{ order.prescription?.doctorNote || '-' }}</strong>
+        <span>{{ 'createdDate' | translate }}</span><strong>{{ formatDate(order.prescription?.createdAt || order.createdAt) }}</strong>
+        <span>{{ 'reviewedDate' | translate }}</span><strong>{{ formatDate(order.prescription?.reviewedAt || null) }}</strong>
+      </div>
+
+      <section class="items">
+        <h3>{{ 'prescriptionItems' | translate }}</h3>
+        @for (item of order.items; track item.id) {
+          @if (item.isPrescriptionRequired) {
+            <div class="item-row">
+              <span>{{ item.productName }} x {{ item.quantity }}</span>
+              <strong>{{ formatMoney(item.totalPrice) }}</strong>
+            </div>
+          }
+        }
+      </section>
+    </app-ui-card>
+  }
+</div>

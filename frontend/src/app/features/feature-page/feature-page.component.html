@@ -1,0 +1,54 @@
+<div class="page-grid">
+  <app-page-header
+    [eyebrow]="page().eyebrow"
+    [title]="page().title"
+    [description]="page().description"
+    [actionLabel]="page().actionLabel || ''"
+    [actionIcon]="page().actionIcon || 'add'"
+  />
+
+  <section class="metrics-grid">
+    @for (metric of page().metrics; track metric.label) {
+      <app-ui-card>
+        <div class="metric">
+          <span class="metric-icon material-symbols-outlined">{{ metric.icon }}</span>
+          <div>
+            <p>{{ metric.label }}</p>
+            <strong>{{ metric.value }}</strong>
+          </div>
+        </div>
+      </app-ui-card>
+    }
+  </section>
+
+  <section class="toolbar">
+    <div class="search-field">
+      <span class="material-symbols-outlined">search</span>
+      <input placeholder="Tìm kiếm dữ liệu..." />
+    </div>
+    <div class="filters">
+      <button type="button">Tất cả</button>
+      <button type="button">Đang xử lý</button>
+      <button type="button">Hoạt động</button>
+    </div>
+  </section>
+
+  <section class="content-grid">
+    <app-ui-table [columns]="page().columns" [rows]="page().rows" />
+
+    <app-ui-card [title]="page().sideTitle" icon="insights">
+      <div class="side-list">
+        @for (item of page().sideItems; track item) {
+          <div>
+            <span class="material-symbols-outlined">check_circle</span>
+            <p>{{ item }}</p>
+          </div>
+        }
+      </div>
+      <div class="note">
+        <app-status-badge label="UI khung" tone="info" />
+        <span>Chưa nối CRUD chi tiết trong bước này.</span>
+      </div>
+    </app-ui-card>
+  </section>
+</div>

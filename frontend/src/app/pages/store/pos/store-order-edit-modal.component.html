@@ -1,0 +1,88 @@
+@if (order; as item) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ 'editOrder' | translate }}</h2>
+          <p>{{ item.orderCode }} · {{ 'unpaidOrderEditable' | translate }}</p>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closed.emit()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      @if (hasPrescriptionWarning) {
+        <div class="alert warning">
+          {{ 'prescriptionOrderPendingDoctorWarning' | translate }}
+        </div>
+      }
+      @if (validationMessage()) {
+        <div class="alert error">{{ validationMessage() | translate }}</div>
+      }
+      @if (translatedErrorMessage) {
+        <div class="alert error">{{ translatedErrorMessage }}</div>
+      }
+
+      <div class="customer-mode">
+        <label><input type="radio" name="editCustomerMode" value="walkIn" [ngModel]="customerMode()" (ngModelChange)="customerMode.set('walkIn')" /> {{ 'walkInCustomer' | translate }}</label>
+        <label><input type="radio" name="editCustomerMode" value="info" [ngModel]="customerMode()" (ngModelChange)="customerMode.set('info')" /> {{ 'customers' | translate }}</label>
+      </div>
+
+      @if (customerMode() === 'info') {
+        <div class="form-grid">
+          <label>{{ 'fullName' | translate }} <input class="input" [ngModel]="customerName()" (ngModelChange)="customerName.set($event)" /></label>
+          <label>{{ 'phoneNumber' | translate }} <input class="input" [ngModel]="customerPhone()" (ngModelChange)="customerPhone.set($event)" /></label>
+          <label class="wide">{{ 'address' | translate }} <input class="input" [ngModel]="customerAddress()" (ngModelChange)="customerAddress.set($event)" /></label>
+        </div>
+      }
+
+      <div class="product-picker">
+        <select class="select" [ngModel]="selectedProductId()" (ngModelChange)="selectedProductId.set($event)">
+          <option value="">{{ 'selectProduct' | translate }}</option>
+          @for (product of products; track product.id) {
+            <option [value]="product.id">{{ product.name }} · {{ formatMoney(product.price) }}</option>
+          }
+        </select>
+        <app-ui-button variant="secondary" icon="add" (click)="addSelectedProduct()">{{ 'addProduct' | translate }}</app-ui-button>
+      </div>
+
+      <div class="edit-lines">
+        @for (line of lines(); track line.product.id) {
+          <div class="edit-line">
+            <div>
+              <strong>{{ line.product.name }}</strong>
+              <small>{{ formatMoney(line.product.price) }}</small>
+            </div>
+            <app-status-badge [label]="line.product.isPrescriptionRequired ? ('prescriptionRequired' | translate) : ('noPrescriptionRequired' | translate)" [tone]="line.product.isPrescriptionRequired ? 'warning' : 'info'" />
+            <div class="qty">
+              <button type="button" [disabled]="line.quantity <= 1" (click)="changeQuantity(line.product.id, -1)">-</button>
+              <span>{{ line.quantity }}</span>
+              <button type="button" (click)="changeQuantity(line.product.id, 1)">+</button>
+              <button class="remove" type="button" (click)="removeLine(line.product.id)">×</button>
+            </div>
+          </div>
+        } @empty {
+          <div class="state">{{ 'orderItemsRequired' | translate }}</div>
+        }
+      </div>
+
+      <div class="total-row">
+        <span>{{ 'totalAmount' | translate }}</span>
+        <strong>{{ formatMoney(totalAmount) }}</strong>
+      </div>
+
+      <label>{{ 'note' | translate }} <textarea class="input textarea" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea></label>
+      <label>
+        {{ 'patientClinicalNote' | translate }}
+        <textarea class="input textarea" [placeholder]="'patientClinicalNotePlaceholder' | translate" [ngModel]="patientClinicalNote()" (ngModelChange)="patientClinicalNote.set($event)"></textarea>
+      </label>
+
+      <footer>
+        <app-ui-button variant="secondary" icon="close" (click)="closed.emit()">{{ 'cancelEdit' | translate }}</app-ui-button>
+        <app-ui-button icon="save" [disabled]="isSaving" (click)="submit()">
+          {{ isSaving ? ('saving' | translate) : ('saveChanges' | translate) }}
+        </app-ui-button>
+      </footer>
+    </section>
+  </div>
+}

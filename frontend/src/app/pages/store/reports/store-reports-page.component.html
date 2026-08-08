@@ -1,0 +1,145 @@
+<div class="page-grid reports-page">
+  <app-page-header [eyebrow]="'stores' | translate" [title]="'reports' | translate" [description]="'reportsDescription' | translate" actionLabel="" />
+
+  <app-ui-card [title]="'reportFilters' | translate" [subtitle]="'reportDefaultRangeNote' | translate" icon="tune">
+    <div class="filters">
+      <label>
+        {{ 'fromDate' | translate }}
+        <input class="input" type="date" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" />
+      </label>
+      <label>
+        {{ 'toDate' | translate }}
+        <input class="input" type="date" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" />
+      </label>
+      <label>
+        {{ 'topProductsLimit' | translate }}
+        <select class="select" [ngModel]="top()" (ngModelChange)="top.set(+$event)">
+          <option [value]="5">Top 5</option>
+          <option [value]="10">Top 10</option>
+          <option [value]="20">Top 20</option>
+        </select>
+      </label>
+      <div class="filter-actions">
+        <app-ui-button icon="filter_alt" (click)="applyFilters()">{{ 'apply' | translate }}</app-ui-button>
+        <app-ui-button variant="secondary" icon="restart_alt" (click)="resetFilters()">{{ 'reset' | translate }}</app-ui-button>
+      </div>
+    </div>
+  </app-ui-card>
+
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="state">{{ 'loadingReports' | translate }}</div>
+  } @else {
+    @if (summary(); as item) {
+      <section class="summary-grid">
+        <app-ui-card [title]="'totalRevenue' | translate" [subtitle]="formatDate(item.fromDate) + ' - ' + formatDate(item.toDate)" icon="payments">
+          <div class="metric money">{{ formatMoney(item.totalRevenue) }}</div>
+        </app-ui-card>
+        <app-ui-card [title]="'completedOrders' | translate" [subtitle]="'orders' | translate" icon="check_circle">
+          <div class="metric">{{ formatNumber(item.completedOrderCount) }}</div>
+        </app-ui-card>
+        <app-ui-card [title]="'cancelledOrders' | translate" [subtitle]="'orders' | translate" icon="cancel">
+          <div class="metric danger">{{ formatNumber(item.cancelledOrderCount) }}</div>
+        </app-ui-card>
+        <app-ui-card [title]="'customersWithOrders' | translate" [subtitle]="'customers' | translate" icon="group">
+          <div class="metric">{{ formatNumber(item.customerWithOrderCount) }}</div>
+        </app-ui-card>
+        <app-ui-card [title]="'productsSold' | translate" [subtitle]="'products' | translate" icon="inventory_2">
+          <div class="metric">{{ formatNumber(item.totalProductsSold) }}</div>
+        </app-ui-card>
+        <app-ui-card [title]="'averageOrderValue' | translate" [subtitle]="'completedOrdersOnly' | translate" icon="monitoring">
+          <div class="metric money">{{ formatMoney(item.averageOrderValue) }}</div>
+        </app-ui-card>
+      </section>
+    }
+
+    <section class="reports-grid">
+      <app-ui-card [title]="'revenueByDay' | translate" [subtitle]="'completedOrdersOnly' | translate" icon="bar_chart">
+        @if (revenueByDay().length === 0) {
+          <div class="state">{{ 'emptyRevenueByDay' | translate }}</div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ 'date' | translate }}</th>
+                  <th>{{ 'totalRevenue' | translate }}</th>
+                  <th>{{ 'completedOrders' | translate }}</th>
+                  <th>{{ 'chart' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (day of revenueByDay(); track day.date) {
+                  <tr>
+                    <td>{{ formatDate(day.date) }}</td>
+                    <td class="code">{{ formatMoney(day.totalRevenue) }}</td>
+                    <td>{{ formatNumber(day.completedOrderCount) }}</td>
+                    <td>
+                      <div class="bar-track">
+                        <span class="bar-fill" [style.width.%]="revenuePercent(day.totalRevenue)"></span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-ui-card>
+
+      <app-ui-card [title]="'topProducts' | translate" [subtitle]="'topProductsSubtitle' | translate" icon="leaderboard">
+        @if (topProducts().length === 0) {
+          <div class="state">{{ 'emptyTopProducts' | translate }}</div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ 'productName' | translate }}</th>
+                  <th>{{ 'quantitySold' | translate }}</th>
+                  <th>{{ 'totalRevenue' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of topProducts(); track product.productId) {
+                  <tr>
+                    <td class="code">{{ product.productName }}</td>
+                    <td>{{ formatNumber(product.totalQuantitySold) }}</td>
+                    <td>{{ formatMoney(product.totalRevenue) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-ui-card>
+    </section>
+
+    <section class="reports-grid">
+      <app-ui-card [title]="'ordersByStatus' | translate" [subtitle]="'ordersSummary' | translate" icon="receipt_long">
+        <div class="status-list">
+          @for (row of orderStatusRows(); track row.status) {
+            <div class="status-row">
+              <app-status-badge [label]="statusLabel(row.status)" [tone]="statusTone(row.status)" />
+              <strong>{{ formatNumber(row.count) }}</strong>
+            </div>
+          }
+        </div>
+      </app-ui-card>
+
+      <app-ui-card [title]="'ordersByPrescriptionStatus' | translate" [subtitle]="'prescriptionReviewStatus' | translate" icon="prescriptions">
+        <div class="status-list">
+          @for (row of prescriptionStatusRows(); track row.status) {
+            <div class="status-row">
+              <app-status-badge [label]="statusLabel(row.status)" [tone]="statusTone(row.status)" />
+              <strong>{{ formatNumber(row.count) }}</strong>
+            </div>
+          }
+        </div>
+      </app-ui-card>
+    </section>
+  }
+</div>

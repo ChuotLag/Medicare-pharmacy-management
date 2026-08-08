@@ -1,0 +1,139 @@
+<div class="page-grid dashboard-page">
+  <app-page-header [eyebrow]="'stores' | translate" [title]="'storeDashboard' | translate" [description]="'storeDashboardDescription' | translate" actionLabel="" />
+
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="state">{{ 'loadingData' | translate }}</div>
+  } @else {
+    <section class="metric-grid">
+      <app-ui-card [title]="'todayRevenue' | translate" [subtitle]="'completedOrdersOnly' | translate" icon="payments">
+        <a class="metric-link" routerLink="/store/reports">{{ formatMoney(todaySummary()?.totalRevenue ?? 0) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'last30DaysRevenue' | translate" [subtitle]="'reports' | translate" icon="monitoring">
+        <a class="metric-link" routerLink="/store/reports">{{ formatMoney(monthSummary()?.totalRevenue ?? 0) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'completedOrders' | translate" [subtitle]="'orders' | translate" icon="check_circle">
+        <a class="metric-link" routerLink="/store/orders">{{ formatNumber(completedOrders()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'pendingOrders' | translate" [subtitle]="'orders' | translate" icon="pending_actions">
+        <a class="metric-link" routerLink="/store/orders">{{ formatNumber(pendingOrders()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'cancelledOrders' | translate" [subtitle]="'orders' | translate" icon="cancel">
+        <a class="metric-link danger" routerLink="/store/orders">{{ formatNumber(cancelledOrders()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'customers' | translate" [subtitle]="'total' | translate" icon="group">
+        <a class="metric-link" routerLink="/store/customers">{{ formatNumber(customerCount()) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'lowStockProducts' | translate" [subtitle]="'inventory' | translate" icon="warning">
+        <a class="metric-link warning" routerLink="/store/inventory">{{ formatNumber(lowStock().length) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'nearExpiryBatches' | translate" [subtitle]="'inventory' | translate" icon="event_busy">
+        <a class="metric-link warning" routerLink="/store/inventory">{{ formatNumber(nearExpiry().length) }}</a>
+      </app-ui-card>
+      <app-ui-card [title]="'pendingDoctorPrescriptions' | translate" [subtitle]="'prescriptions' | translate" icon="clinical_notes">
+        <a class="metric-link warning" routerLink="/store/prescriptions">{{ formatNumber(pendingPrescriptionOrders().length) }}</a>
+      </app-ui-card>
+    </section>
+
+    <section class="dashboard-grid">
+      <app-ui-card [title]="'warnings' | translate" [subtitle]="'inventory' | translate" icon="notifications_active">
+        <div class="warning-list">
+          <a class="warning-row" routerLink="/store/inventory">
+            <span>{{ 'lowStock' | translate }}</span>
+            <strong>{{ formatNumber(lowStock().length) }}</strong>
+          </a>
+          <a class="warning-row" routerLink="/store/inventory">
+            <span>{{ 'nearExpiry' | translate }}</span>
+            <strong>{{ formatNumber(nearExpiry().length) }}</strong>
+          </a>
+          <a class="warning-row" routerLink="/store/prescriptions">
+            <span>{{ 'pendingDoctorPrescriptions' | translate }}</span>
+            <strong>{{ formatNumber(pendingPrescriptionOrders().length) }}</strong>
+          </a>
+        </div>
+      </app-ui-card>
+
+      <app-ui-card [title]="'topProducts' | translate" [subtitle]="'topProductsSubtitle' | translate" icon="leaderboard">
+        @if (topProducts().length === 0) {
+          <div class="state">{{ 'emptyTopProducts' | translate }}</div>
+        } @else {
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ 'productName' | translate }}</th>
+                  <th>{{ 'quantitySold' | translate }}</th>
+                  <th>{{ 'totalRevenue' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of topProducts(); track product.productId) {
+                  <tr>
+                    <td>{{ product.productName }}</td>
+                    <td>{{ formatNumber(product.totalQuantitySold) }}</td>
+                    <td>{{ formatMoney(product.totalRevenue) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-ui-card>
+    </section>
+
+    <app-ui-card [title]="'recentOrders' | translate" [subtitle]="'orders' | translate" icon="receipt_long">
+      @if (recentOrders().length === 0) {
+        <div class="state">{{ 'notFound' | translate }}</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ 'orderCode' | translate }}</th>
+                <th>{{ 'customers' | translate }}</th>
+                <th>{{ 'totalAmount' | translate }}</th>
+                <th>{{ 'orderStatus' | translate }}</th>
+                <th>{{ 'prescriptionReviewStatus' | translate }}</th>
+                <th>{{ 'createdDate' | translate }}</th>
+                <th>{{ 'actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of recentOrders(); track order.id) {
+                <tr>
+                  <td class="code">{{ order.orderCode }}</td>
+                  <td>{{ order.customerName || ('walkInCustomer' | translate) }}</td>
+                  <td>{{ formatMoney(order.totalAmount) }}</td>
+                  <td><app-status-badge [label]="statusLabel(order.status)" [tone]="statusTone(order.status)" /></td>
+                  <td><app-status-badge [label]="statusLabel(order.prescriptionReviewStatus)" [tone]="statusTone(order.prescriptionReviewStatus)" /></td>
+                  <td>{{ formatDate(order.createdAt) }}</td>
+                  <td><a class="link" [routerLink]="['/store/orders', order.id]">{{ 'view' | translate }}</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="card-actions"><app-ui-button variant="secondary" icon="list" routerLink="/store/orders">{{ 'viewAll' | translate }}</app-ui-button></div>
+      }
+    </app-ui-card>
+
+    <app-ui-card [title]="'revenueByDay' | translate" [subtitle]="'last30DaysRevenue' | translate" icon="bar_chart">
+      @if (revenueByDay().length === 0) {
+        <div class="state">{{ 'emptyRevenueByDay' | translate }}</div>
+      } @else {
+        <div class="bar-list">
+          @for (day of revenueByDay().slice(-10); track day.date) {
+            <div class="bar-row">
+              <span>{{ formatDate(day.date) }}</span>
+              <div class="bar-track"><span class="bar-fill" [style.width.%]="revenuePercent(day.totalRevenue)"></span></div>
+              <strong>{{ formatMoney(day.totalRevenue) }}</strong>
+            </div>
+          }
+        </div>
+      }
+    </app-ui-card>
+  }
+</div>

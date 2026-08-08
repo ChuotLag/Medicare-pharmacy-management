@@ -1,0 +1,173 @@
+<div class="page-grid admin-page">
+  <app-page-header
+    eyebrow="SystemAdmin"
+    [title]="'adminStores.title' | translate"
+    [description]="'adminStores.subtitle' | translate"
+    actionLabel=""
+  />
+
+  <section class="summary-row">
+    <app-ui-card [title]="'adminStores.totalStores' | translate" subtitle="MasterDb" icon="storefront">
+      <strong>{{ stores().length }}</strong>
+    </app-ui-card>
+    <app-ui-card [title]="'adminStores.activeStores' | translate" [subtitle]="'active' | translate" icon="verified">
+      <strong>{{ activeStoreCount() }}</strong>
+    </app-ui-card>
+    <app-ui-card [title]="'adminStores.separatedStoreDb' | translate" subtitle="Tenant connection string" icon="database">
+      <strong>{{ databaseStoreCount() }}</strong>
+    </app-ui-card>
+  </section>
+
+  <app-ui-card [title]="'adminStores.listTitle' | translate" [subtitle]="'adminStores.listSubtitle' | translate" icon="table_view">
+    <div class="toolbar">
+      <input
+        class="input search-input"
+        type="search"
+        [placeholder]="'adminStores.searchPlaceholder' | translate"
+        [value]="keyword()"
+        (input)="keyword.set($any($event.target).value); search()"
+      />
+      <app-ui-button icon="add" (click)="openCreate()">{{ 'adminStores.addStore' | translate }}</app-ui-button>
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert success">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert error">{{ errorMessage() }}</div>
+    }
+
+    @if (isLoading()) {
+      <div class="state">{{ 'common.loading' | translate }}</div>
+    } @else if (filteredStores().length === 0) {
+      <div class="state">{{ 'common.noData' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'adminStores.storeCode' | translate }}</th>
+              <th>{{ 'adminStores.storeName' | translate }}</th>
+              <th>{{ 'address' | translate }}</th>
+              <th>{{ 'phoneNumber' | translate }}</th>
+              <th>{{ 'adminStores.storeOwner' | translate }}</th>
+              <th>{{ 'common.status' | translate }}</th>
+              <th>{{ 'common.createdDate' | translate }}</th>
+              <th>{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (store of pagedStores(); track store.storeId) {
+              <tr>
+                <td class="code">{{ store.storeCode }}</td>
+                <td>{{ store.storeName }}</td>
+                <td>{{ store.address || '-' }}</td>
+                <td>{{ store.phoneNumber || '-' }}</td>
+                <td>
+                  <span>{{ store.owner?.fullName || '-' }}</span>
+                  @if (store.owner?.email) {
+                    <small>{{ store.owner?.email }}</small>
+                  }
+                </td>
+                <td>
+                  <app-status-badge [label]="statusLabel(store)" [tone]="store.isActive ? 'success' : 'neutral'" />
+                </td>
+                <td>-</td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/admin/stores', store.storeId]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="filteredStores().length" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="page.set($event)" />
+    }
+  </app-ui-card>
+
+  @if (selectedStore(); as store) {
+    <app-ui-card [title]="'adminStores.detailTitle' | translate" [subtitle]="'adminStores.detailSubtitle' | translate" icon="info">
+      <div class="detail-grid">
+        <span>{{ 'adminStores.storeCode' | translate }}</span>
+        <strong>{{ store.storeCode }}</strong>
+        <span>{{ 'adminStores.storeName' | translate }}</span>
+        <strong>{{ store.storeName }}</strong>
+        <span>Database</span>
+        <strong>{{ store.databaseName || '-' }}</strong>
+        <span>{{ 'adminStores.storeOwner' | translate }}</span>
+        <strong>{{ store.owner?.fullName || '-' }}</strong>
+        <span>{{ 'adminStores.ownerEmail' | translate }}</span>
+        <strong>{{ store.owner?.email || '-' }}</strong>
+      </div>
+    </app-ui-card>
+  }
+</div>
+
+@if (isCreateOpen()) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ 'adminStores.addStore' | translate }}</h2>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeCreate()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          {{ 'adminStores.storeName' | translate }}
+          <input class="input" formControlName="storeName" placeholder="MediCare District 1" />
+          @if (form.controls.storeName.touched && form.controls.storeName.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'adminStores.storeCode' | translate }}
+          <input class="input" formControlName="storeCode" placeholder="MC-Q1" />
+          @if (form.controls.storeCode.touched && form.controls.storeCode.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'address' | translate }}
+          <input class="input" formControlName="address" placeholder="123 Nguyen Hue" />
+        </label>
+        <label>
+          {{ 'phoneNumber' | translate }}
+          <input class="input" formControlName="phoneNumber" placeholder="0900000000" />
+        </label>
+        <label>
+          {{ 'adminStores.ownerFullName' | translate }}
+          <input class="input" formControlName="ownerFullName" placeholder="Nguyen Van A" />
+          @if (form.controls.ownerFullName.touched && form.controls.ownerFullName.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'adminStores.ownerEmail' | translate }}
+          <input class="input" formControlName="ownerEmail" placeholder="owner@medicare.local" />
+          @if (form.controls.ownerEmail.touched && form.controls.ownerEmail.invalid) {
+            <small class="field-error">Email</small>
+          }
+        </label>
+        <label>
+          {{ 'adminStores.ownerPassword' | translate }}
+          <input class="input" type="password" formControlName="ownerPassword" />
+          @if (form.controls.ownerPassword.touched && form.controls.ownerPassword.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+
+        <footer>
+          <app-ui-button variant="ghost" type="button" (click)="closeCreate()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="save" type="submit">{{ isSaving() ? ('saving' | translate) : ('adminStores.saveStore' | translate) }}</app-ui-button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

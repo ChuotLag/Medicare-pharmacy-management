@@ -1,0 +1,224 @@
+<div class="page-grid store-page">
+  <app-page-header
+    eyebrow="Store"
+    [title]="'customers.title' | translate"
+    [description]="'customers.subtitle' | translate"
+    actionLabel=""
+  />
+
+  <app-ui-card [title]="'customers.listTitle' | translate" [subtitle]="'customers.listSubtitle' | translate" icon="group">
+    <div class="toolbar">
+      <div class="filters">
+        <input
+          class="input search-input"
+          type="search"
+          [placeholder]="'customers.searchPlaceholder' | translate"
+          [value]="keyword()"
+          (input)="keyword.set($any($event.target).value)"
+          (keydown.enter)="search()"
+        />
+        <select class="select" [value]="activeFilter()" (change)="activeFilter.set($any($event.target).value); search()">
+          <option value="all">{{ 'allStatuses' | translate }}</option>
+          <option value="active">{{ 'active' | translate }}</option>
+          <option value="inactive">{{ 'inactive' | translate }}</option>
+        </select>
+        <app-ui-button variant="secondary" icon="search" (click)="search()">{{ 'search' | translate }}</app-ui-button>
+      </div>
+
+      @if (canManage) {
+        <app-ui-button icon="add" (click)="openCreate()">{{ 'customers.addCustomer' | translate }}</app-ui-button>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert success">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert error">{{ errorMessage() }}</div>
+    }
+
+    @if (isLoading()) {
+      <div class="state">{{ 'loadingCustomers' | translate }}</div>
+    } @else if (customers().length === 0) {
+      <div class="state">{{ 'emptyCustomers' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'customers.fullName' | translate }}</th>
+              <th>{{ 'customers.phoneNumber' | translate }}</th>
+              <th>{{ 'customers.address' | translate }}</th>
+              <th>{{ 'customers.note' | translate }}</th>
+              <th>{{ 'activeStatus' | translate }}</th>
+              <th>{{ 'createdDate' | translate }}</th>
+              <th>{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of customers(); track customer.id) {
+              <tr>
+                <td class="name">{{ customer.fullName }}</td>
+                <td>{{ customer.phoneNumber }}</td>
+                <td>{{ customer.address || '-' }}</td>
+                <td>{{ customer.note || '-' }}</td>
+                <td>
+                  <app-status-badge
+                    [label]="customer.isActive ? ('active' | translate) : ('inactive' | translate)"
+                    [tone]="customer.isActive ? 'success' : 'neutral'"
+                  />
+                </td>
+                <td>{{ formatDate(customer.createdAt) }}</td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/store/customers', customer.id]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  @if (canManage) {
+                    <button class="icon-button" type="button" [title]="'edit' | translate" (click)="openEdit(customer)">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="icon-button" type="button" [title]="'delete' | translate" (click)="deleteCustomer(customer)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalCount()" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="loadCustomers($event)" />
+    }
+  </app-ui-card>
+
+  @if (selectedCustomer(); as customer) {
+    <app-ui-card [title]="customer.fullName" [subtitle]="'orderHistory' | translate" icon="person">
+      <div class="detail-actions">
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeDetail()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="detail-grid">
+        <span>{{ 'customers.fullName' | translate }}</span>
+        <strong>{{ customer.fullName }}</strong>
+        <span>{{ 'customers.phoneNumber' | translate }}</span>
+        <strong>{{ customer.phoneNumber }}</strong>
+        <span>{{ 'customers.address' | translate }}</span>
+        <strong>{{ customer.address || '-' }}</strong>
+        <span>{{ 'customers.note' | translate }}</span>
+        <strong>{{ customer.note || '-' }}</strong>
+        <span>{{ 'activeStatus' | translate }}</span>
+        <strong>{{ customer.isActive ? ('active' | translate) : ('inactive' | translate) }}</strong>
+        <span>{{ 'totalOrders' | translate }}</span>
+        <strong>{{ customer.totalOrders }}</strong>
+        <span>{{ 'totalSpent' | translate }}</span>
+        <strong>{{ formatMoney(customer.totalSpent) }}</strong>
+        <span>{{ 'latestOrder' | translate }}</span>
+        <strong>{{ formatDate(customer.lastOrderAt) }}</strong>
+      </div>
+
+      <section class="orders-panel">
+        <h3>{{ 'orderHistory' | translate }}</h3>
+        @if (isOrdersLoading()) {
+          <div class="state">{{ 'customers.loadingHistory' | translate }}</div>
+        } @else if (customerOrders().length === 0) {
+          <div class="state">{{ 'customers.emptyHistory' | translate }}</div>
+        } @else {
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ 'orderCode' | translate }}</th>
+                  <th>{{ 'orderStatus' | translate }}</th>
+                  <th>{{ 'prescriptionReviewStatus' | translate }}</th>
+                  <th>{{ 'totalAmount' | translate }}</th>
+                  <th>{{ 'paidAmount' | translate }}</th>
+                  <th>{{ 'createdDate' | translate }}</th>
+                  <th>{{ 'completedDate' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of customerOrders(); track order.orderId) {
+                  <tr>
+                    <td class="code">{{ order.orderCode }}</td>
+                    <td>{{ order.status }}</td>
+                    <td>{{ order.prescriptionReviewStatus }}</td>
+                    <td>{{ formatMoney(order.totalAmount) }}</td>
+                    <td>{{ formatMoney(order.paidAmount) }}</td>
+                    <td>{{ formatDate(order.createdAt) }}</td>
+                    <td>{{ formatDate(order.completedAt) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="pager">
+            <span>{{ orderPage() }} / {{ orderTotalPages() || 1 }}</span>
+            <div>
+              <app-ui-button variant="ghost" icon="chevron_left" (click)="previousOrderPage(customer.id)">{{ 'previous' | translate }}</app-ui-button>
+              <app-ui-button variant="ghost" icon="chevron_right" (click)="nextOrderPage(customer.id)">{{ 'next' | translate }}</app-ui-button>
+            </div>
+          </footer>
+        }
+      </section>
+    </app-ui-card>
+  }
+</div>
+
+@if (isFormOpen()) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ formMode() === 'create' ? ('customers.addCustomer' | translate) : ('customers.editCustomer' | translate) }}</h2>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeForm()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      @if (formErrorMessage()) {
+        <div class="alert error">{{ formErrorMessage() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          {{ 'customers.fullName' | translate }}
+          <input class="input" formControlName="fullName" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <small class="field-error">{{ 'customers.requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'customers.phoneNumber' | translate }}
+          <input class="input" formControlName="phoneNumber" />
+          @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid) {
+            <small class="field-error">{{ 'customers.requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'customers.address' | translate }}
+          <input class="input" formControlName="address" />
+        </label>
+        <label class="wide">
+          {{ 'customers.note' | translate }}
+          <textarea class="input textarea" formControlName="note"></textarea>
+        </label>
+        @if (formMode() === 'edit') {
+          <label class="toggle">
+            <input type="checkbox" formControlName="isActive" />
+            {{ 'active' | translate }}
+          </label>
+        }
+
+        <footer>
+          <app-ui-button variant="ghost" type="button" (click)="closeForm()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="save" type="submit">{{ isSaving() ? ('saving' | translate) : ('customers.saveCustomer' | translate) }}</app-ui-button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

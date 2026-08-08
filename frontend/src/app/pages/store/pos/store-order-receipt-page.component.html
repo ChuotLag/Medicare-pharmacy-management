@@ -1,0 +1,115 @@
+<div class="receipt-page">
+  <div class="screen-actions">
+    <app-ui-button variant="secondary" icon="arrow_back" (click)="back()">{{ 'back' | translate }}</app-ui-button>
+    <app-ui-button icon="print" (click)="print()">{{ 'printReceipt' | translate }}</app-ui-button>
+    <app-ui-button variant="secondary" icon="picture_as_pdf" (click)="print()">{{ 'exportPdfViaPrintDialog' | translate }}</app-ui-button>
+  </div>
+
+  @if (isLoading()) {
+    <div class="state">{{ 'loadingOrders' | translate }}</div>
+  } @else if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  } @else if (order(); as item) {
+    <article class="receipt-sheet" [class.cancelled]="item.status === 'Cancelled'">
+      <header class="receipt-header">
+        <div class="store-identity">
+          @if (settings()?.logoUrl) {
+            <img class="store-logo" [src]="settings()?.logoUrl" [alt]="settings()?.storeDisplayName || 'MediCare Pharmacy'" />
+          }
+          <h1>{{ settings()?.storeDisplayName || 'MediCare Pharmacy' }}</h1>
+          @if (settings()?.storeAddress) { <p>{{ settings()?.storeAddress }}</p> }
+          @if (settings()?.storePhoneNumber) { <p>{{ settings()?.storePhoneNumber }}</p> }
+          @if (settings()?.storeEmail) { <p>{{ settings()?.storeEmail }}</p> }
+          @if (settings()?.taxCode) { <p>{{ 'taxCode' | translate }}: {{ settings()?.taxCode }}</p> }
+          @if (settings()?.licenseNumber) { <p>{{ 'licenseNumber' | translate }}: {{ settings()?.licenseNumber }}</p> }
+        </div>
+        <div class="receipt-title">
+          <h2>{{ receiptTitle(item) }}</h2>
+          @if (item.status === 'Cancelled') {
+            <span class="cancelled-mark">{{ 'cancelled' | translate }}</span>
+          }
+        </div>
+      </header>
+
+      <section class="receipt-meta">
+        <div><span>{{ 'orderCode' | translate }}</span><strong>{{ item.orderCode }}</strong></div>
+        <div><span>{{ 'saleDate' | translate }}</span><strong>{{ formatDate(item.completedAt || item.createdAt) }}</strong></div>
+        <div><span>{{ 'createdDate' | translate }}</span><strong>{{ formatDate(item.createdAt) }}</strong></div>
+        <div><span>{{ 'completedDate' | translate }}</span><strong>{{ formatDate(item.completedAt) }}</strong></div>
+      </section>
+
+      <section class="customer-box">
+        <h3>{{ 'customers' | translate }}</h3>
+        <div class="receipt-meta">
+          <div><span>{{ 'customers' | translate }}</span><strong>{{ item.customerName || ('walkInCustomer' | translate) }}</strong></div>
+          <div><span>{{ 'phoneNumber' | translate }}</span><strong>{{ item.customerPhone || '-' }}</strong></div>
+          <div><span>{{ 'address' | translate }}</span><strong>{{ item.customerAddress || '-' }}</strong></div>
+        </div>
+      </section>
+
+      <table class="receipt-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{{ 'product' | translate }}</th>
+            <th>{{ 'quantity' | translate }}</th>
+            <th>{{ 'unitPrice' | translate }}</th>
+            <th>{{ 'lineTotal' | translate }}</th>
+            <th>{{ 'note' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of item.items; track line.id; let index = $index) {
+            <tr>
+              <td>{{ index + 1 }}</td>
+              <td>{{ line.productName }}</td>
+              <td>{{ line.quantity }}</td>
+              <td>{{ formatMoney(line.unitPrice) }}</td>
+              <td>{{ formatMoney(line.totalPrice) }}</td>
+              <td>{{ line.isPrescriptionRequired ? ('prescriptionRequired' | translate) : '-' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <section class="receipt-summary">
+        <div><span>{{ 'totalAmount' | translate }}</span><strong>{{ formatMoney(item.totalAmount) }}</strong></div>
+        <div><span>{{ 'paidAmount' | translate }}</span><strong>{{ formatMoney(item.paidAmount) }}</strong></div>
+        <div><span>{{ 'remainingAmount' | translate }}</span><strong>{{ formatMoney(remainingAmount) }}</strong></div>
+      </section>
+
+      <section class="status-row">
+        <div>
+          <span>{{ 'orderStatus' | translate }}</span>
+          <app-status-badge [label]="statusLabel(item.status)" [tone]="statusTone(item.status)" />
+        </div>
+        <div>
+          <span>{{ 'prescriptionReviewStatus' | translate }}</span>
+          <app-status-badge [label]="statusLabel(item.prescriptionReviewStatus)" [tone]="statusTone(item.prescriptionReviewStatus)" />
+        </div>
+      </section>
+
+      @if (item.note) {
+        <section class="note-box">
+          <strong>{{ 'note' | translate }}</strong>
+          <p>{{ item.note }}</p>
+        </section>
+      }
+
+      @if (item.patientClinicalNote) {
+        <section class="note-box">
+          <strong>{{ 'patientClinicalNote' | translate }}</strong>
+          <p>{{ item.patientClinicalNote }}</p>
+        </section>
+      }
+
+      <footer class="receipt-footer">
+        <strong>{{ settings()?.receiptFooter || (('thankYou' | translate) + '!') }}</strong>
+        @if (settings()?.receiptNote) {
+          <p>{{ settings()?.receiptNote }}</p>
+        }
+        <p>{{ 'internalReceiptDisclaimer' | translate }}</p>
+      </footer>
+    </article>
+  }
+</div>

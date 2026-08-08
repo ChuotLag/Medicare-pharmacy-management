@@ -1,0 +1,33 @@
+.page-header {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.eyebrow {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-1);
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 36px;
+  margin: 0;
+}
+
+.description {
+  color: var(--color-on-surface-muted);
+  font-size: 15px;
+  margin: var(--space-1) 0 0;
+}
+
+@media (max-width: 760px) {
+  .page-header {
+    flex-direction: column;
+  }
+}

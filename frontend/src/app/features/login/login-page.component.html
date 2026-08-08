@@ -1,0 +1,46 @@
+<section class="login-card">
+  <div class="visual-panel">
+    <div class="visual-content">
+      <div class="pharmacy-mark">
+        <span class="material-symbols-outlined">medical_services</span>
+      </div>
+      <h1>Quản lý Dược phẩm Thông minh</h1>
+      <p>Vận hành nhiều nhà thuốc, bán hàng tại quầy, tồn kho theo lô và duyệt đơn thuốc trong một hệ thống thống nhất.</p>
+      <div class="illustration">
+        <span class="material-symbols-outlined">local_pharmacy</span>
+        <span class="material-symbols-outlined">monitoring</span>
+        <span class="material-symbols-outlined">inventory_2</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-wrap">
+      <div class="brand-row">
+        <span class="material-symbols-outlined">local_pharmacy</span>
+        <strong>MediCare Pharmacy</strong>
+      </div>
+      <h2>Chào mừng trở lại</h2>
+      <p class="subtitle">Đăng nhập để tiếp tục quản lý nhà thuốc.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <app-ui-form-field label="Email" forId="email" icon="mail">
+          <input id="email" type="email" formControlName="email" placeholder="example@medicare.vn" />
+        </app-ui-form-field>
+
+        <app-ui-form-field label="Mật khẩu" forId="password" icon="lock">
+          <input id="password" type="password" formControlName="password" placeholder="••••••••" />
+        </app-ui-form-field>
+
+        @if (errorMessage()) {
+          <p class="error">{{ errorMessage() }}</p>
+        }
+
+        <button class="login-button" type="submit" [disabled]="isSubmitting()">
+          <span>{{ isSubmitting() ? 'Đang đăng nhập...' : 'Đăng nhập' }}</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</section>

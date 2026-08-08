@@ -1,0 +1,166 @@
+<div class="page-grid store-page">
+  <app-page-header
+    [title]="'categories.title' | translate"
+    [description]="'categories.subtitle' | translate"
+    actionLabel=""
+  />
+
+  <app-ui-card [title]="'categories.listTitle' | translate" [subtitle]="'categories.listSubtitle' | translate" icon="category">
+    <div class="toolbar">
+      <div class="filters">
+        <input
+          class="input search-input"
+          type="search"
+          [placeholder]="'categories.searchPlaceholder' | translate"
+          [value]="keyword()"
+          (input)="keyword.set($any($event.target).value)"
+          (keydown.enter)="search()"
+        />
+        <select class="select" [value]="activeFilter()" (change)="activeFilter.set($any($event.target).value); search()">
+          <option value="all">{{ 'allStatuses' | translate }}</option>
+          <option value="active">{{ 'active' | translate }}</option>
+          <option value="inactive">{{ 'inactive' | translate }}</option>
+        </select>
+        <app-ui-button variant="secondary" icon="search" (click)="search()">{{ 'search' | translate }}</app-ui-button>
+      </div>
+
+      @if (canManage) {
+        <app-ui-button icon="add" (click)="openCreate()">{{ 'addCategory' | translate }}</app-ui-button>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert success">{{ successMessage() }}</div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert error">{{ errorMessage() }}</div>
+    }
+
+    @if (isLoading()) {
+      <div class="state">{{ 'loadingCategories' | translate }}</div>
+    } @else if (categories().length === 0) {
+      <div class="state">{{ 'emptyCategories' | translate }}</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'image' | translate }}</th>
+              <th>{{ 'name' | translate }}</th>
+              <th>{{ 'description' | translate }}</th>
+              <th>{{ 'activeStatus' | translate }}</th>
+              <th>{{ 'createdDate' | translate }}</th>
+              <th>{{ 'actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (category of categories(); track category.id) {
+              <tr>
+                <td>
+                  <div class="thumb">
+                    @if (category.imageUrl) {
+                      <img [src]="category.imageUrl" [alt]="category.name" />
+                    } @else {
+                      <span class="material-symbols-outlined">category</span>
+                    }
+                  </div>
+                </td>
+                <td class="name">{{ category.name }}</td>
+                <td>{{ category.description || '-' }}</td>
+                <td>
+                  <app-status-badge
+                    [label]="category.isActive ? ('active' | translate) : ('inactive' | translate)"
+                    [tone]="category.isActive ? 'success' : 'neutral'"
+                  />
+                </td>
+                <td>{{ formatDate(category.createdAt) }}</td>
+                <td>
+                  <button class="icon-button" type="button" [title]="'view' | translate" [routerLink]="['/store/categories', category.id]">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  @if (canManage) {
+                    <button class="icon-button" type="button" [title]="'edit' | translate" (click)="openEdit(category)">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="icon-button" type="button" [title]="'delete' | translate" (click)="deleteCategory(category)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [page]="page()" [pageSize]="pageSize()" [totalItems]="totalCount()" [totalPages]="totalPages()" [disabled]="isLoading()" (pageChange)="loadCategories($event)" />
+    }
+  </app-ui-card>
+
+  @if (selectedCategory(); as category) {
+    <app-ui-card [title]="'categoryDetail' | translate" [subtitle]="'storeDbCurrentData' | translate" icon="info">
+      <div class="detail-actions">
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeDetail()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="detail-grid">
+        <span>{{ 'name' | translate }}</span>
+        <strong>{{ category.name }}</strong>
+        <span>{{ 'description' | translate }}</span>
+        <strong>{{ category.description || '-' }}</strong>
+        <span>{{ 'activeStatus' | translate }}</span>
+        <strong>{{ category.isActive ? ('active' | translate) : ('inactive' | translate) }}</strong>
+        <span>{{ 'createdDate' | translate }}</span>
+        <strong>{{ formatDate(category.createdAt) }}</strong>
+      </div>
+    </app-ui-card>
+  }
+</div>
+
+@if (isFormOpen()) {
+  <div class="modal-backdrop">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2>{{ formMode() === 'create' ? ('addCategory' | translate) : ('editCategory' | translate) }}</h2>
+        </div>
+        <button class="icon-button" type="button" [title]="'close' | translate" (click)="closeForm()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      @if (formErrorMessage()) {
+        <div class="alert error">{{ formErrorMessage() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          {{ 'name' | translate }}
+          <input class="input" formControlName="name" [placeholder]="'categoryNamePlaceholder' | translate" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="field-error">{{ 'requiredField' | translate }}</small>
+          }
+        </label>
+        <label>
+          {{ 'image' | translate }}
+          <input class="input" formControlName="imageUrl" placeholder="https://..." />
+        </label>
+        <label class="wide">
+          {{ 'description' | translate }}
+          <textarea class="input textarea" formControlName="description" [placeholder]="'shortDescriptionPlaceholder' | translate"></textarea>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" formControlName="isActive" />
+          {{ 'categoryActiveToggle' | translate }}
+        </label>
+
+        <footer>
+          <app-ui-button variant="ghost" type="button" (click)="closeForm()">{{ 'cancel' | translate }}</app-ui-button>
+          <app-ui-button icon="save" type="submit">{{ isSaving() ? ('saving' | translate) : ('saveCategory' | translate) }}</app-ui-button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
