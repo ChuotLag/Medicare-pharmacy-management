@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="MediCarePharmacy.Api/MediCarePharmacy.Api.csproj" />
+  <Project Path="MediCarePharmacy.Application/MediCarePharmacy.Application.csproj" />
+  <Project Path="MediCarePharmacy.Domain/MediCarePharmacy.Domain.csproj" />
+  <Project Path="MediCarePharmacy.Infrastructure/MediCarePharmacy.Infrastructure.csproj" />
+  <Project Path="tests/MediCarePharmacy.Api.Tests/MediCarePharmacy.Api.Tests.csproj" />
+</Solution>
